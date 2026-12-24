@@ -15,7 +15,7 @@ const STATE_KEY = 'fyg_collections_state_v1';
 type SortOption = 'catalog' | 'year_desc' | 'title' | 'rating' | 'metacritic';
 type ViewMode = 'matrix' | 'rack';
 type CollectionTab = 'mine' | 'archive';
-type ShelfFilter = 'all' | 'favourites' | PrimaryShelfStatus;
+type ShelfFilter = 'all' | 'favourites' | Exclude<PrimaryShelfStatus, 'want_to_play'>;
 
 interface PersistedState {
   activeIndex: number;
@@ -66,7 +66,9 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
           ? 'mine'
           : 'archive';
 
-  const shelfFilter = (searchParams.get('status') ?? 'all') as ShelfFilter;
+  const rawShelfFilter = searchParams.get('status') ?? 'all';
+  const shelfFilter: ShelfFilter =
+    rawShelfFilter === 'want_to_play' ? 'all' : (rawShelfFilter as ShelfFilter);
   const viewMode: ViewMode = searchParams.get('view') === 'rack' ? 'rack' : 'matrix';
   const genreParam = (searchParams.get('genre') ?? 'All') as 'All' | GameGenre;
   const platformParam = searchParams.get('platform') ?? 'all';
@@ -275,7 +277,9 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
   );
 
   const myCollectionGames = useMemo(() => {
+    // Collection excludes Wishlist ("want_to_play") items — those live in Wishlist & Deals
     const all = Object.keys(entries)
+      .filter((id) => entries[id]?.status !== 'want_to_play')
       .map((id) => resolveOwnedGame(id))
       .filter((g): g is Game => Boolean(g));
     if (shelfFilter === 'all') return all;
@@ -286,18 +290,19 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
   }, [entries, resolveOwnedGame, shelfFilter]);
 
   const shelfCounts = useMemo(() => {
+    const collectionEntries = Object.values(entries).filter(
+      (e) => e.status !== 'want_to_play'
+    );
     const map: Record<ShelfFilter, number> = {
-      all: Object.keys(entries).length,
+      all: collectionEntries.length,
       playing: 0,
-      want_to_play: 0,
       played: 0,
       completed: 0,
       favourites: 0,
     };
-    for (const e of Object.values(entries)) {
+    for (const e of collectionEntries) {
       if (hasShelfStatus(e.status, 'playing')) map.playing += 1;
       if (hasShelfStatus(e.status, 'completed')) map.completed += 1;
-      if (e.status === 'want_to_play') map.want_to_play += 1;
       if (e.status === 'played') map.played += 1;
       if (e.isFavourite) map.favourites += 1;
     }
@@ -659,7 +664,6 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
                   [
                     { id: 'all', label: 'All' },
                     { id: 'playing', label: 'Currently Playing' },
-                    { id: 'want_to_play', label: 'Want to Play' },
                     { id: 'played', label: 'Played' },
                     { id: 'completed', label: 'Completed' },
                     { id: 'favourites', label: 'Favourites' },

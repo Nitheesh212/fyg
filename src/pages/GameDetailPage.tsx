@@ -2,7 +2,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowUpRight,
-  Bookmark,
   Check,
   ExternalLink,
   Heart,
@@ -40,7 +39,6 @@ export function GameDetailPage() {
 
   const {
     getEntry,
-    toggleSave,
     setStatus,
     toggleFavourite,
     setPersonalRating,
@@ -267,28 +265,6 @@ export function GameDetailPage() {
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => toggleSave(game.id, 'want_to_play')}
-                    className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-[12px] font-medium transition-colors ${
-                      entry
-                        ? 'bg-[#eae8e3] text-[#080809]'
-                        : 'border border-[#eae8e3]/[0.22] text-[#eae8e3] hover:border-[#eae8e3]/[0.45]'
-                    }`}
-                  >
-                    {entry ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" strokeWidth={2} />
-                        <span>On Personal Shelf</span>
-                      </>
-                    ) : (
-                      <>
-                        <Bookmark className="h-3.5 w-3.5" strokeWidth={1.6} />
-                        <span>Add to Shelf</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => toggleFavourite(game.id)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[12px] transition-colors ${
                       entry?.isFavourite
@@ -301,7 +277,7 @@ export function GameDetailPage() {
                       strokeWidth={1.6}
                       fill={entry?.isFavourite ? 'currentColor' : 'none'}
                     />
-                    <span>{entry?.isFavourite ? 'Favourite' : 'Favourite'}</span>
+                    <span>Favourite</span>
                   </button>
                 </div>
 
