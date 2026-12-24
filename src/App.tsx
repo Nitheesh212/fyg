@@ -1,0 +1,163 @@
+import { MotionConfig } from 'framer-motion';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { AuthModal } from './components/AuthModal';
+import { Footer } from './components/Footer';
+import { Navbar } from './components/Navbar';
+import { SearchOverlay } from './components/SearchOverlay';
+import { ShelfDrawer } from './components/ShelfDrawer';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { CatalogueProvider, useCatalogue } from './context/CatalogueContext';
+import { LibraryProvider, useLibrary } from './context/LibraryContext';
+import { HomePage } from './pages/HomePage';
+import { Game } from './types/game';
+
+const CollectionsPage = lazy(() =>
+  import('./pages/CollectionsPage').then((m) => ({ default: m.CollectionsPage }))
+);
+const DealsPage = lazy(() =>
+  import('./pages/DealsPage').then((m) => ({ default: m.DealsPage }))
+);
+const GameDetailPage = lazy(() =>
+  import('./pages/GameDetailPage').then((m) => ({ default: m.GameDetailPage }))
+);
+const PersonalShelfPage = lazy(() =>
+  import('./pages/PersonalShelfPage').then((m) => ({ default: m.PersonalShelfPage }))
+);
+const TasteMapPage = lazy(() =>
+  import('./pages/TasteMapPage').then((m) => ({ default: m.TasteMapPage }))
+);
+const AuthPage = lazy(() =>
+  import('./pages/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+
+function AppShell() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const prevPathRef = useRef(location.pathname);
+  const { entries } = useLibrary();
+  const { games } = useCatalogue();
+  const { authPrompt } = useAuth();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isShelfOpen, setIsShelfOpen] = useState(false);
+
+  const wishlistCount = Object.values(entries).filter(
+    (e) => e.status === 'want_to_play'
+  ).length;
+
+  // Scroll to top when navigating between distinct pages, while letting
+  // /collections restore its own position when returning from /games/:slug.
+  useEffect(() => {
+    const prev = prevPathRef.current;
+    prevPathRef.current = location.pathname;
+    if (prev === location.pathname) return;
+
+    const returningToCollections =
+      location.pathname === '/collections' && prev.startsWith('/games/');
+    if (!returningToCollections) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [location.pathname]);
+
+  // Global shortcut: '/' or Cmd/Ctrl + K opens minimal search
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      } else if (!isTyping && e.key === '/' && !isShelfOpen) {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isShelfOpen]);
+
+  const handleSelectGame = (game: Game) => {
+    navigate(`/games/${game.id}`);
+  };
+
+  const isModalOpen = isSearchOpen || isShelfOpen || authPrompt.isOpen;
+
+  return (
+    <div className="relative min-h-screen bg-[#080809] text-[#eae8e3]">
+      {/* Barely perceptible archival surface grain */}
+      <div className="grain-overlay" aria-hidden="true" />
+
+      <Navbar
+        wishlistCount={wishlistCount}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        onOpenShelf={() => setIsShelfOpen(true)}
+      />
+
+      <Suspense
+        fallback={
+          <main className="flex min-h-[75vh] items-center justify-center pt-20">
+            <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#787672] uppercase">
+              Loading
+            </p>
+          </main>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<HomePage isModalOpen={isModalOpen} />} />
+          <Route path="/discover" element={<Navigate to="/taste-map" replace />} />
+          <Route
+            path="/collections"
+            element={<CollectionsPage isModalOpen={isModalOpen} />}
+          />
+          <Route path="/taste-map" element={<TasteMapPage />} />
+          <Route path="/deals" element={<DealsPage />} />
+          <Route path="/shelf" element={<PersonalShelfPage />} />
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/games/:slug" element={<GameDetailPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+
+      <Footer />
+
+      <SearchOverlay
+        isOpen={isSearchOpen}
+        games={games}
+        onClose={() => setIsSearchOpen(false)}
+        onSelectGame={handleSelectGame}
+      />
+
+      <ShelfDrawer
+        isOpen={isShelfOpen}
+        games={games}
+        onClose={() => setIsShelfOpen(false)}
+        onSelectGame={handleSelectGame}
+      />
+
+      <AuthModal />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <CatalogueProvider>
+          <LibraryProvider>
+            <BrowserRouter>
+              <AppShell />
+            </BrowserRouter>
+          </LibraryProvider>
+        </CatalogueProvider>
+      </AuthProvider>
+    </MotionConfig>
+  );
+}
+
+export default App;

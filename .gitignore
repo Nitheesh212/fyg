@@ -1,0 +1,32 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+
+# Local environment secrets — NEVER commit API keys
+.env
+.env.*
+!.env.example
+*.local
+
+# Supabase local temp state
+supabase/.temp/
+
+# Logs, caches & temporary files
+*.log
+*.tmp
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+tsconfig.tsbuildinfo
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
