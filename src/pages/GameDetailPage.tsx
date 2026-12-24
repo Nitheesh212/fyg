@@ -348,16 +348,21 @@ export function GameDetailPage() {
                     </label>
                     <select
                       id="personal-rating"
-                      value={entry.personalRating ?? ''}
+                      disabled={entry.status === 'want_to_play'}
+                      value={entry.status === 'want_to_play' ? '' : (entry.personalRating ?? '')}
                       onChange={(e) =>
                         setPersonalRating(
                           game.id,
                           e.target.value === '' ? null : Number(e.target.value)
                         )
                       }
-                      className="mt-2 w-full border border-[#eae8e3]/[0.12] bg-[#080809] px-3 py-2 text-[13px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none"
+                      className="mt-2 w-full border border-[#eae8e3]/[0.12] bg-[#080809] px-3 py-2 text-[13px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      <option value="">Not rated yet</option>
+                      <option value="">
+                        {entry.status === 'want_to_play'
+                          ? 'Play first to rate'
+                          : 'Not rated yet'}
+                      </option>
                       {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
                         <option key={n} value={n}>
                           {n} / 10

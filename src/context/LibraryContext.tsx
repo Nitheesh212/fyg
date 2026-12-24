@@ -530,7 +530,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (!requireAuth('Sign in to update game statuses on your shelf.')) return;
       const uid = activeUserIdRef.current;
       if (!uid) return;
-      const nextEntry = applyEntryPatch(gameId, { status }, status);
+      // Games marked "Want to Play" cannot carry a personal rating
+      const patch: Partial<UserGameEntry> =
+        status === 'want_to_play' ? { status, personalRating: null } : { status };
+      const nextEntry = applyEntryPatch(gameId, patch, status);
       persistEntry(uid, nextEntry);
     },
     [applyEntryPatch, persistEntry, requireAuth]
@@ -555,6 +558,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (!requireAuth('Sign in to add personal ratings.')) return;
       const uid = activeUserIdRef.current;
       if (!uid) return;
+      const existing = dataRef.current.entries[gameId];
+      // Prevent rating a game that hasn't been played yet (missing or Want to Play)
+      if (!existing || existing.status === 'want_to_play') return;
       const cleanRating =
         rating === null ? null : Math.min(10, Math.max(1, Math.round(rating)));
       const nextEntry = applyEntryPatch(gameId, { personalRating: cleanRating });
