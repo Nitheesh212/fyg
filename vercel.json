@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/rawg/:path*",
+      "destination": "/api/rawg?__path=:path*"
+    },
+    {
+      "source": "/api/prices/:path*",
+      "destination": "/api/prices?__path=:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
