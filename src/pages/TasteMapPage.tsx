@@ -15,7 +15,13 @@ interface NodePos {
   role: 'seed' | 'bridge' | 'candidate';
 }
 
-const ELIGIBLE_STATUSES = new Set(['playing', 'played', 'completed', 'playing_completed']);
+const ELIGIBLE_STATUSES = new Set([
+  'playing',
+  'played',
+  'completed',
+  'playing_completed',
+  'want_to_play',
+]);
 
 /**
  * FYG Taste Map — quiet, uncrowded network driven strictly by games the user
@@ -408,11 +414,12 @@ export function TasteMapPage() {
               Your Taste Map waits for your first game.
             </h2>
             <p className="mx-auto mt-3 max-w-md text-[13.5px] leading-relaxed text-[#8e8d8a]">
-              Add any game to your Personal Shelf and mark it{' '}
+              Add any game and mark it{' '}
               <span className="text-[#eae8e3]">Currently Playing</span>,{' '}
+              <span className="text-[#eae8e3]">Want to Play</span>,{' '}
               <span className="text-[#eae8e3]">Played</span>, or{' '}
               <span className="text-[#eae8e3]">Completed</span>. We’ll map real
-              connections and recommend titles you haven’t played yet.
+              connections and recommend titles you haven’t added yet.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
