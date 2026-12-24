@@ -5,9 +5,9 @@ import { CoverCard } from '../components/CoverCard';
 import { useAuth } from '../context/AuthContext';
 import { useCatalogue } from '../context/CatalogueContext';
 import { useLibrary } from '../context/LibraryContext';
-import { Game, SHELF_STATUS_META, ShelfStatus } from '../types/game';
+import { Game, hasShelfStatus, PrimaryShelfStatus, SHELF_STATUS_META, ShelfStatus } from '../types/game';
 
-type LibraryFilter = 'all' | 'favourites' | ShelfStatus;
+type LibraryFilter = 'all' | 'favourites' | PrimaryShelfStatus;
 
 export function PersonalShelfPage() {
   const navigate = useNavigate();
@@ -85,7 +85,7 @@ export function PersonalShelfPage() {
     if (filter === 'favourites') {
       return savedGames.filter((g) => entries[g.id]?.isFavourite);
     }
-    return savedGames.filter((g) => entries[g.id]?.status === filter);
+    return savedGames.filter((g) => hasShelfStatus(entries[g.id]?.status, filter));
   }, [entries, filter, savedGames]);
 
   const counts = useMemo(() => {
@@ -98,7 +98,10 @@ export function PersonalShelfPage() {
       favourites: 0,
     };
     for (const e of Object.values(entries)) {
-      map[e.status] += 1;
+      if (hasShelfStatus(e.status, 'playing')) map.playing += 1;
+      if (hasShelfStatus(e.status, 'completed')) map.completed += 1;
+      if (e.status === 'want_to_play') map.want_to_play += 1;
+      if (e.status === 'played') map.played += 1;
       if (e.isFavourite) map.favourites += 1;
     }
     return map;

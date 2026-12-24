@@ -8,14 +8,14 @@ import { useAuth } from '../context/AuthContext';
 import { useCatalogue } from '../context/CatalogueContext';
 import { useLibrary } from '../context/LibraryContext';
 import { ALL_GENRE_TABS, ERA_FILTERS, PLATFORM_FILTERS } from '../data/curation';
-import { Game, GameGenre, ShelfStatus } from '../types/game';
+import { Game, GameGenre, hasShelfStatus, PrimaryShelfStatus } from '../types/game';
 
 const STATE_KEY = 'fyg_collections_state_v1';
 
 type SortOption = 'catalog' | 'year_desc' | 'title' | 'rating' | 'metacritic';
 type ViewMode = 'matrix' | 'rack';
 type CollectionTab = 'mine' | 'archive';
-type ShelfFilter = 'all' | 'favourites' | ShelfStatus;
+type ShelfFilter = 'all' | 'favourites' | PrimaryShelfStatus;
 
 interface PersistedState {
   activeIndex: number;
@@ -282,7 +282,7 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
     if (shelfFilter === 'favourites') {
       return all.filter((g) => entries[g.id]?.isFavourite);
     }
-    return all.filter((g) => entries[g.id]?.status === shelfFilter);
+    return all.filter((g) => hasShelfStatus(entries[g.id]?.status, shelfFilter));
   }, [entries, resolveOwnedGame, shelfFilter]);
 
   const shelfCounts = useMemo(() => {
@@ -295,7 +295,10 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
       favourites: 0,
     };
     for (const e of Object.values(entries)) {
-      map[e.status] += 1;
+      if (hasShelfStatus(e.status, 'playing')) map.playing += 1;
+      if (hasShelfStatus(e.status, 'completed')) map.completed += 1;
+      if (e.status === 'want_to_play') map.want_to_play += 1;
+      if (e.status === 'played') map.played += 1;
       if (e.isFavourite) map.favourites += 1;
     }
     return map;
@@ -481,35 +484,25 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
               </button>
             </div>
 
-            {activeTab === 'mine' && user && (
-              <>
-                {viewMode === 'matrix' && myCollectionGames.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (selectMode) {
-                        setSelectMode(false);
-                        setSelectedIds(new Set());
-                      } else {
-                        setSelectMode(true);
-                      }
-                    }}
-                    className={`rounded-full border px-3.5 py-2 text-[12px] transition-colors ${
-                      selectMode
-                        ? 'border-[#eae8e3] bg-[#eae8e3] font-medium text-[#080809]'
-                        : 'border-[#eae8e3]/[0.14] text-[#eae8e3] hover:border-[#eae8e3]/[0.35]'
-                    }`}
-                  >
-                    {selectMode ? 'Cancel' : 'Select'}
-                  </button>
-                )}
-                <Link
-                  to="/shelf"
-                  className="rounded-full border border-[#eae8e3]/[0.14] px-3.5 py-2 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.35]"
-                >
-                  Manage notes &amp; shelves
-                </Link>
-              </>
+            {activeTab === 'mine' && user && viewMode === 'matrix' && myCollectionGames.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectMode) {
+                    setSelectMode(false);
+                    setSelectedIds(new Set());
+                  } else {
+                    setSelectMode(true);
+                  }
+                }}
+                className={`rounded-full border px-3.5 py-2 text-[12px] transition-colors ${
+                  selectMode
+                    ? 'border-[#eae8e3] bg-[#eae8e3] font-medium text-[#080809]'
+                    : 'border-[#eae8e3]/[0.14] text-[#eae8e3] hover:border-[#eae8e3]/[0.35]'
+                }`}
+              >
+                {selectMode ? 'Cancel' : 'Select'}
+              </button>
             )}
 
             {activeTab === 'archive' && (

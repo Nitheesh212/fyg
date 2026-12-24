@@ -15,7 +15,7 @@ interface NodePos {
   role: 'seed' | 'bridge' | 'candidate';
 }
 
-const ELIGIBLE_STATUSES = new Set(['playing', 'played', 'completed']);
+const ELIGIBLE_STATUSES = new Set(['playing', 'played', 'completed', 'playing_completed']);
 
 /**
  * FYG Taste Map — quiet, uncrowded network driven strictly by games the user

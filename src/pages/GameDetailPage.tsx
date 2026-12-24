@@ -23,7 +23,15 @@ import {
 } from '../lib/format';
 import { fetchGameLivePrices } from '../lib/pricesClient';
 import { getSimilarGames } from '../lib/tasteEngine';
-import { Game, RegionCode, SHELF_STATUS_META, ShelfStatus, StoreOffer } from '../types/game';
+import {
+  computeNextShelfStatus,
+  Game,
+  hasShelfStatus,
+  PrimaryShelfStatus,
+  RegionCode,
+  SHELF_STATUS_META,
+  StoreOffer,
+} from '../types/game';
 
 export function GameDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -224,17 +232,19 @@ export function GameDetailPage() {
               accentHex={game.accentHex}
             />
 
-            {/* Quick Taste Map link */}
-            <Link
-              to={`/taste-map?seed=${game.id}`}
-              className="group mt-6 flex items-center justify-between border border-[#eae8e3]/[0.09] px-5 py-3.5 text-[12px] text-[#eae8e3]/90 transition-colors hover:border-[#eae8e3]/[0.26] hover:bg-[#eae8e3]/[0.03]"
-            >
-              <span className="flex items-center gap-2.5">
-                <Sparkles className="h-3.5 w-3.5 text-[#8e8d8a]" strokeWidth={1.6} />
-                Explore connections in Taste Map
-              </span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-[#8e8d8a] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#eae8e3]" />
-            </Link>
+            {/* Quick Taste Map link — only visible once the game is on the user's shelf */}
+            {entry && (
+              <Link
+                to={`/taste-map?seed=${game.id}`}
+                className="group mt-6 flex items-center justify-between border border-[#eae8e3]/[0.09] px-5 py-3.5 text-[12px] text-[#eae8e3]/90 transition-colors hover:border-[#eae8e3]/[0.26] hover:bg-[#eae8e3]/[0.03]"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#8e8d8a]" strokeWidth={1.6} />
+                  Explore connections in Taste Map
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#8e8d8a] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#eae8e3]" />
+              </Link>
+            )}
           </div>
 
           {/* Right Column — Editorial Dossier */}
@@ -307,25 +317,47 @@ export function GameDetailPage() {
                 )}
               </div>
 
-              {/* Status selector */}
+              {/* Status selector: Currently Playing + Completed can both be active; Want to Play locks both */}
               <div className="mt-5 flex flex-wrap gap-2">
-                {(Object.keys(SHELF_STATUS_META) as ShelfStatus[]).map((statusKey) => {
-                  const active = entry?.status === statusKey;
-                  return (
-                    <button
-                      key={statusKey}
-                      type="button"
-                      onClick={() => setStatus(game.id, statusKey)}
-                      className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors ${
-                        active
-                          ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
-                          : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
-                      }`}
-                    >
-                      {SHELF_STATUS_META[statusKey].label}
-                    </button>
-                  );
-                })}
+                {(['playing', 'want_to_play', 'played', 'completed'] as PrimaryShelfStatus[]).map(
+                  (statusKey) => {
+                    const active = hasShelfStatus(entry?.status, statusKey);
+                    const lockedByWishlist =
+                      entry?.status === 'want_to_play' &&
+                      (statusKey === 'playing' || statusKey === 'completed');
+                    return (
+                      <button
+                        key={statusKey}
+                        type="button"
+                        disabled={lockedByWishlist}
+                        aria-pressed={active}
+                        title={
+                          lockedByWishlist
+                            ? 'Unselect Want to Play first to mark Currently Playing or Completed'
+                            : statusKey === 'want_to_play' && active
+                              ? 'Click again to unlock Currently Playing / Completed'
+                              : undefined
+                        }
+                        onClick={() => {
+                          if (lockedByWishlist) return;
+                          setStatus(
+                            game.id,
+                            computeNextShelfStatus(entry?.status, statusKey)
+                          );
+                        }}
+                        className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors ${
+                          lockedByWishlist
+                            ? 'cursor-not-allowed border border-[#eae8e3]/[0.06] text-[#6c6b68]/50 opacity-45'
+                            : active
+                              ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
+                              : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
+                        }`}
+                      >
+                        {SHELF_STATUS_META[statusKey].label}
+                      </button>
+                    );
+                  }
+                )}
               </div>
 
               {/* Personal rating + notes when on shelf */}

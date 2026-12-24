@@ -570,7 +570,8 @@ function getShelfWeight(entry?: UserGameEntry): number {
   if (!entry) return 1.0;
 
   let w = 1.0;
-  if (entry.status === 'completed') w = 1.2;
+  if (entry.status === 'playing_completed') w = 1.25;
+  else if (entry.status === 'completed') w = 1.2;
   else if (entry.status === 'playing') w = 1.1;
   else if (entry.status === 'played') w = 0.9;
   else w = 0.65;

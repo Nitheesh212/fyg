@@ -14,7 +14,48 @@ export type ShelfStatus =
   | 'playing'
   | 'played'
   | 'completed'
-  | 'want_to_play';
+  | 'want_to_play'
+  | 'playing_completed';
+
+export type PrimaryShelfStatus = Exclude<ShelfStatus, 'playing_completed'>;
+
+export function hasShelfStatus(
+  status: ShelfStatus | undefined,
+  target: PrimaryShelfStatus
+): boolean {
+  if (!status) return false;
+  if (target === 'playing') return status === 'playing' || status === 'playing_completed';
+  if (target === 'completed') return status === 'completed' || status === 'playing_completed';
+  return status === target;
+}
+
+/**
+ * Allows `playing` and `completed` to be toggled together (`playing_completed`).
+ * `want_to_play` is mutually exclusive with both `playing` and `completed`.
+ */
+export function computeNextShelfStatus(
+  current: ShelfStatus | undefined,
+  clicked: PrimaryShelfStatus
+): ShelfStatus {
+  if (clicked === 'want_to_play') {
+    return current === 'want_to_play' ? 'played' : 'want_to_play';
+  }
+  if (clicked === 'played') {
+    return 'played';
+  }
+  if (current === 'want_to_play') {
+    return 'want_to_play';
+  }
+  if (clicked === 'playing') {
+    if (current === 'playing_completed') return 'completed';
+    if (current === 'completed') return 'playing_completed';
+    return 'playing';
+  }
+  // clicked === 'completed'
+  if (current === 'playing_completed') return 'playing';
+  if (current === 'playing') return 'playing_completed';
+  return 'completed';
+}
 
 export type RatingSourceId = 'critic' | 'player' | 'community';
 
@@ -191,6 +232,11 @@ export const SHELF_STATUS_META: Record<
     label: 'Completed',
     shortLabel: 'Completed',
     description: 'Seen through to the credits',
+  },
+  playing_completed: {
+    label: 'Playing · Completed',
+    shortLabel: 'Playing · Done',
+    description: 'Completed and actively replaying',
   },
 };
 

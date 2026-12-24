@@ -388,20 +388,13 @@ export function ShelfDrawer({
                 <span>Check wishlist deals</span>
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
-              <div className="flex items-center justify-between px-1 font-mono text-[10px] tracking-[0.12em] text-[#787672] uppercase">
+              <div className="flex items-center justify-center px-1 font-mono text-[10px] tracking-[0.12em] text-[#787672] uppercase">
                 <Link
                   to="/collections"
                   onClick={onClose}
                   className="transition-colors hover:text-[#eae8e3]"
                 >
                   My Collection →
-                </Link>
-                <Link
-                  to="/shelf"
-                  onClick={onClose}
-                  className="transition-colors hover:text-[#eae8e3]"
-                >
-                  Notes &amp; ratings →
                 </Link>
               </div>
             </div>
