@@ -54,6 +54,53 @@ export function Footer() {
               <span>Close</span>
             </span>
           </div>
+        </div>
+      </div>
+
+      {/* Physical-identity bottom colophon — sleeve + emerging disc mark + F·Y·G monogram */}
+      <div className="border-t border-[#eae8e3]/[0.06]">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-6 py-5 sm:flex-row sm:items-center md:px-10">
+          <div
+            className="flex items-center gap-3 select-none"
+            aria-label="FYG — Find Your Game"
+          >
+            {/* Minimal hairline sleeve + peeking optical disc mark */}
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="16"
+              viewBox="0 0 22 16"
+              fill="none"
+              className="shrink-0 text-[#eae8e3]/80"
+            >
+              <path
+                d="M13 1.75 A6.25 6.25 0 0 1 13 14.25"
+                stroke="currentColor"
+                strokeWidth="1.15"
+              />
+              <circle cx="14.6" cy="8" r="1.25" fill="currentColor" fillOpacity="0.65" />
+              <rect
+                x="1"
+                y="1.5"
+                width="12.5"
+                height="13"
+                stroke="currentColor"
+                strokeWidth="1.15"
+              />
+            </svg>
+
+            <span className="font-mono text-[10.5px] tracking-[0.22em] uppercase">
+              <span className="text-[#eae8e3]">F</span>
+              <span className="text-[#6c6b68]">ind</span>
+              <span className="mx-2 text-[#eae8e3]/20">·</span>
+              <span className="text-[#eae8e3]">Y</span>
+              <span className="text-[#6c6b68]">our</span>
+              <span className="mx-2 text-[#eae8e3]/20">·</span>
+              <span className="text-[#eae8e3]">G</span>
+              <span className="text-[#6c6b68]">ame</span>
+            </span>
+          </div>
+
           <p className="font-mono text-[10.5px] tracking-[0.08em] text-[#787672] uppercase">
             © 2026 fyg.
             {source === 'rawg' && (
