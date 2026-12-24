@@ -42,7 +42,18 @@ export function TasteMapPage() {
   const [hydratedShelfGames, setHydratedShelfGames] = useState<Record<string, Game>>({});
   const [expanding, setExpanding] = useState(false);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const autoExpandedKeysRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const canvasRef = useRef<HTMLDivElement>(null);
   const coverRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
@@ -201,9 +212,14 @@ export function TasteMapPage() {
 
     const seedCount = selectedSeeds.length;
     selectedSeeds.forEach((id, idx) => {
-      const y =
-        seedCount === 1 ? 50 : 15 + (idx / Math.max(seedCount - 1, 1)) * 70;
-      const x = seedCount === 1 ? 22 : 12 + (idx % 2) * 14;
+      const y = isMobile
+        ? seedCount === 1
+          ? 50
+          : 18 + (idx / Math.max(seedCount - 1, 1)) * 64
+        : seedCount === 1
+          ? 50
+          : 15 + (idx / Math.max(seedCount - 1, 1)) * 70;
+      const x = isMobile ? 18 : seedCount === 1 ? 22 : 12 + (idx % 2) * 14;
       const node: NodePos = { id, x, y, role: 'seed' };
       builtNodes.push(node);
       posMap.set(id, node);
@@ -212,8 +228,12 @@ export function TasteMapPage() {
     const visibleRecs = recommendations.slice(0, 6);
     visibleRecs.forEach((rec, idx) => {
       const colShift = idx % 2 === 0 ? 0 : 22;
-      const x = Math.min(84, 56 + colShift);
-      const y = 16 + (idx / Math.max(visibleRecs.length - 1, 1)) * 68;
+      const x = isMobile ? 80 : Math.min(84, 56 + colShift);
+      const y = isMobile
+        ? visibleRecs.length === 1
+          ? 50
+          : 15 + (idx / Math.max(visibleRecs.length - 1, 1)) * 72
+        : 16 + (idx / Math.max(visibleRecs.length - 1, 1)) * 68;
       const node: NodePos = {
         id: rec.game.id,
         x,
@@ -246,7 +266,7 @@ export function TasteMapPage() {
     }
 
     return { nodes: builtNodes, edgeDefs: builtDefs };
-  }, [recommendations, selectedSeeds]);
+  }, [isMobile, recommendations, selectedSeeds]);
 
   // Measure the exact pixel edges of every cover artwork so SVG connectors lock on tightly
   useLayoutEffect(() => {
@@ -461,7 +481,7 @@ export function TasteMapPage() {
             <section className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
               <div
                 ref={canvasRef}
-                className="relative hidden min-h-[660px] overflow-hidden border border-[#eae8e3]/[0.08] bg-[#0a0a0d] md:block lg:col-span-8"
+                className="relative block min-h-[580px] overflow-hidden border border-[#eae8e3]/[0.08] bg-[#0a0a0d] md:min-h-[660px] lg:col-span-8"
               >
                 <div
                   aria-hidden="true"
@@ -472,11 +492,13 @@ export function TasteMapPage() {
                   }}
                 />
 
-                <span className="absolute left-6 top-5 font-mono text-[9.5px] tracking-[0.18em] text-[#787672] uppercase">
-                  Your Played Games
+                <span className="absolute left-4 top-4 font-mono text-[9px] tracking-[0.16em] text-[#787672] uppercase md:left-6 md:top-5 md:text-[9.5px] md:tracking-[0.18em]">
+                  <span className="md:hidden">Your Shelf</span>
+                  <span className="hidden md:inline">Your Played Games</span>
                 </span>
-                <span className="absolute right-6 top-5 font-mono text-[9.5px] tracking-[0.18em] text-[#787672] uppercase">
-                  Recommended Next
+                <span className="absolute right-4 top-4 font-mono text-[9px] tracking-[0.16em] text-[#787672] uppercase md:right-6 md:top-5 md:text-[9.5px] md:tracking-[0.18em]">
+                  <span className="md:hidden">Next Up</span>
+                  <span className="hidden md:inline">Recommended Next</span>
                 </span>
 
                 {canvasSize.width > 0 && canvasSize.height > 0 && (
@@ -489,7 +511,7 @@ export function TasteMapPage() {
                       const isHighlighted =
                         activeRec?.game.id === edge.targetId ||
                         focusedId === edge.seedId;
-                      const dx = Math.max(48, (edge.x2 - edge.x1) * 0.48);
+                      const dx = Math.max(isMobile ? 26 : 48, (edge.x2 - edge.x1) * 0.48);
                       const path = `M ${edge.x1} ${edge.y1} C ${edge.x1 + dx} ${edge.y1}, ${edge.x2 - dx} ${edge.y2}, ${edge.x2} ${edge.y2}`;
                       const strokeOpacity = isHighlighted
                         ? Math.min(0.85, 0.36 + edge.score * 0.65)
@@ -533,7 +555,17 @@ export function TasteMapPage() {
                   if (!game) return null;
                   const isSeed = node.role === 'seed';
                   const isFocused = activeRec?.game.id === node.id;
-                  const sizePx = isSeed ? 84 : node.role === 'bridge' ? 78 : 68;
+                  const sizePx = isMobile
+                    ? isSeed
+                      ? 52
+                      : node.role === 'bridge'
+                        ? 48
+                        : 44
+                    : isSeed
+                      ? 84
+                      : node.role === 'bridge'
+                        ? 78
+                        : 68;
 
                   return (
                     <div
@@ -582,39 +614,13 @@ export function TasteMapPage() {
                         </div>
                       </motion.button>
                       <span
-                        className={`pointer-events-none mt-2 max-w-[144px] text-center font-mono text-[9.5px] leading-tight tracking-[0.04em] ${
+                        className={`pointer-events-none mt-1.5 line-clamp-2 max-w-[92px] text-center font-mono text-[8.5px] leading-tight tracking-[0.03em] md:mt-2 md:line-clamp-none md:max-w-[144px] md:text-[9.5px] md:tracking-[0.04em] ${
                           isSeed || isFocused ? 'text-[#eae8e3]' : 'text-[#8e8d8a]'
                         }`}
                       >
                         {game.title}
                       </span>
                     </div>
-                  );
-                })}
-              </div>
-
-              {/* Mobile candidate strip */}
-              <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 md:hidden">
-                {recommendations.slice(0, 6).map((rec) => {
-                  const active = activeRec?.game.id === rec.game.id;
-                  return (
-                    <button
-                      key={rec.game.id}
-                      type="button"
-                      onClick={() => setFocusedId(rec.game.id)}
-                      className={`w-[120px] shrink-0 text-left ${
-                        active ? 'opacity-100' : 'opacity-60'
-                      }`}
-                    >
-                      <img
-                        src={rec.game.cover}
-                        alt={rec.game.title}
-                        className="aspect-square w-full object-cover shadow-[0_14px_28px_-10px_rgba(0,0,0,0.9)]"
-                      />
-                      <p className="mt-2 truncate text-[12px] text-[#eae8e3]">
-                        {rec.game.title}
-                      </p>
-                    </button>
                   );
                 })}
               </div>
