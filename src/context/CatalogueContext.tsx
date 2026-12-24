@@ -33,11 +33,6 @@ import {
 } from '../lib/tasteEngine';
 import { CollectionId, Game, GameGenre } from '../types/game';
 
-interface RawgStatusResponse {
-  configured: boolean;
-  source: 'rawg' | 'sample';
-}
-
 interface CatalogueCachePayload {
   version: number;
   savedAt: number;
@@ -238,18 +233,38 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       setError(null);
 
       try {
-        const statusRes = await fetch('/api/rawg/status');
-        if (!statusRes.ok) {
-          if (!cancelled && !existingCache) {
-            setSource('sample');
-            setIsLoading(false);
-          }
-          return;
-        }
+        const now = new Date();
+        const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+        const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+        const twoYearsOut = new Date(now.getTime() + 730 * 24 * 60 * 60 * 1000);
 
-        const status = (await statusRes.json()) as RawgStatusResponse;
-        if (!status.configured) {
-          if (!cancelled) {
+        const heroSet = new Set(HERO_FEATURED_SLUGS);
+        const remainingSlugs = FLAGSHIP_SLUGS.filter((s) => !heroSet.has(s));
+
+        // Phase 1 (fast parallel — NO blocking /status waterfall!):
+        // Fetch hero featured titles + broad popular list immediately so the homepage paints fast.
+        const heroPromise = fetchFlagshipBatch(HERO_FEATURED_SLUGS);
+        const broadPromise = fetch(
+          `/api/rawg/games?dates=2014-01-01,${formatIsoDate(now)}&ordering=-added&page_size=24&page=1`
+        ).catch(() => null);
+
+        // Start remaining background rails immediately in parallel too
+        const restFlagshipPromise = fetchFlagshipBatch(remainingSlugs);
+        const indieMidPromise = fetch(
+          `/api/rawg/games?dates=2016-01-01,${formatIsoDate(now)}&metacritic=70,88&ordering=-rating&page_size=24&page=1`
+        ).catch(() => null);
+        const trendingPromise = fetch(
+          `/api/rawg/games?dates=${formatIsoDate(yearAgo)},${formatIsoDate(now)}&ordering=-added&page_size=14`
+        ).catch(() => null);
+        const upcomingPromise = fetch(
+          `/api/rawg/games?dates=${formatIsoDate(tomorrow)},${formatIsoDate(twoYearsOut)}&ordering=-added&page_size=12`
+        ).catch(() => null);
+
+        // Paint as soon as Phase 1 lands (eliminates waiting on 30+ detail fetches!)
+        const [heroFlagship, broadRes] = await Promise.all([heroPromise, broadPromise]);
+
+        if (broadRes && broadRes.status === 503 && heroFlagship.length === 0) {
+          if (!cancelled && !existingCache) {
             setSource('sample');
             setFlagshipGames([]);
             setTrendingRail([]);
@@ -259,37 +274,34 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        const now = new Date();
-        const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
-        const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-        const twoYearsOut = new Date(now.getTime() + 730 * 24 * 60 * 60 * 1000);
-
-        const [flagship, broadRes, indieMidRes, trendingRes, upcomingRes] = await Promise.all([
-          fetchFlagshipBatch(FLAGSHIP_SLUGS),
-          // Broader mixed-score pool (68–90 Metacritic) removes "greatest-hits-only" bias
-          fetch(
-            `/api/rawg/games?dates=2014-01-01,${formatIsoDate(now)}&ordering=-added&page_size=24&page=1`
-          ).catch(() => null),
-          fetch(
-            `/api/rawg/games?dates=2016-01-01,${formatIsoDate(now)}&metacritic=70,88&ordering=-rating&page_size=24&page=1`
-          ).catch(() => null),
-          fetch(
-            `/api/rawg/games?dates=${formatIsoDate(yearAgo)},${formatIsoDate(now)}&ordering=-added&page_size=14`
-          ).catch(() => null),
-          fetch(
-            `/api/rawg/games?dates=${formatIsoDate(tomorrow)},${formatIsoDate(twoYearsOut)}&ordering=-added&page_size=12`
-          ).catch(() => null),
-        ]);
-
-        let parsedDiscovery: Game[] = [];
+        let initialDiscovery: Game[] = [];
         if (broadRes && broadRes.ok) {
           const payload = (await broadRes.json()) as { results?: RawgGameListItem[] };
-          parsedDiscovery.push(
-            ...(payload.results ?? [])
+          initialDiscovery = dedupeGames(
+            (payload.results ?? [])
               .filter((item) => isValidRawgEntry(item, false))
               .map((item, idx) => normalizeRawgGame(item, 40 + idx, undefined, false))
           );
         }
+
+        if (!cancelled && (heroFlagship.length > 0 || initialDiscovery.length > 0)) {
+          setFlagshipGames(heroFlagship);
+          setDiscoveryPool(initialDiscovery);
+          setSource('rawg');
+          setIsLoading(false);
+        }
+
+        // Phase 2: stream remaining flagship details, mid-tier discovery, trending & upcoming silently
+        const [restFlagship, indieMidRes, trendingRes, upcomingRes] = await Promise.all([
+          restFlagshipPromise,
+          indieMidPromise,
+          trendingPromise,
+          upcomingPromise,
+        ]);
+
+        const flagship = dedupeGames([...heroFlagship, ...restFlagship]);
+        let parsedDiscovery: Game[] = [...initialDiscovery];
+
         if (indieMidRes && indieMidRes.ok) {
           const payload = (await indieMidRes.json()) as { results?: RawgGameListItem[] };
           parsedDiscovery.push(

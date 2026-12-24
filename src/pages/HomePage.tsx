@@ -61,20 +61,19 @@ export function HomePage({ isModalOpen }: HomePageProps) {
   const trendingNow = getCollectionGames('trending-now', 8);
   const mostAnticipated = getCollectionGames('most-anticipated', 8);
 
-  // Prevent flashing placeholder sample games during a cold first-time fetch
+  // Brief frameless dark hero shell during the very first cold fetch (no full-screen text spinner)
   if (isLoading && source !== 'rawg') {
     return (
-      <main className="flex min-h-[100svh] flex-col items-center justify-center px-6 pt-16">
-        <div className="flex flex-col items-center gap-6">
-          <span className="font-serif text-[42px] leading-none tracking-[-0.03em] text-[#eae8e3]/90">
-            fyg<span className="italic text-[#eae8e3]/45">.</span>
-          </span>
-          <div className="h-[1px] w-28 overflow-hidden bg-[#eae8e3]/[0.1]">
-            <div className="h-full w-1/2 animate-pulse bg-[#eae8e3]/60" />
+      <main className="min-h-[100svh] bg-[#080809] pt-24">
+        <div className="mx-auto max-w-[1440px] px-6 md:px-10">
+          <div className="flex flex-col items-center gap-6 pt-16 md:flex-row md:items-end md:justify-between">
+            <div className="w-full max-w-md space-y-4">
+              <div className="h-3 w-36 animate-pulse bg-[#eae8e3]/[0.06]" />
+              <div className="h-14 w-4/5 animate-pulse bg-[#eae8e3]/[0.07]" />
+              <div className="h-4 w-2/3 animate-pulse bg-[#eae8e3]/[0.05]" />
+            </div>
+            <div className="aspect-square w-[min(360px,78vw)] animate-pulse bg-[#eae8e3]/[0.05]" />
           </div>
-          <p className="font-mono text-[10px] tracking-[0.2em] text-[#787672] uppercase">
-            Preparing your archive
-          </p>
         </div>
       </main>
     );

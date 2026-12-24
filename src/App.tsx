@@ -12,26 +12,34 @@ import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { HomePage } from './pages/HomePage';
 import { Game } from './types/game';
 
+const loadCollections = () => import('./pages/CollectionsPage');
+const loadDeals = () => import('./pages/DealsPage');
+const loadGameDetail = () => import('./pages/GameDetailPage');
+const loadPersonalShelf = () => import('./pages/PersonalShelfPage');
+const loadTasteMap = () => import('./pages/TasteMapPage');
+const loadAuth = () => import('./pages/AuthPage');
+const loadProfile = () => import('./pages/ProfilePage');
+
 const CollectionsPage = lazy(() =>
-  import('./pages/CollectionsPage').then((m) => ({ default: m.CollectionsPage }))
+  loadCollections().then((m) => ({ default: m.CollectionsPage }))
 );
 const DealsPage = lazy(() =>
-  import('./pages/DealsPage').then((m) => ({ default: m.DealsPage }))
+  loadDeals().then((m) => ({ default: m.DealsPage }))
 );
 const GameDetailPage = lazy(() =>
-  import('./pages/GameDetailPage').then((m) => ({ default: m.GameDetailPage }))
+  loadGameDetail().then((m) => ({ default: m.GameDetailPage }))
 );
 const PersonalShelfPage = lazy(() =>
-  import('./pages/PersonalShelfPage').then((m) => ({ default: m.PersonalShelfPage }))
+  loadPersonalShelf().then((m) => ({ default: m.PersonalShelfPage }))
 );
 const TasteMapPage = lazy(() =>
-  import('./pages/TasteMapPage').then((m) => ({ default: m.TasteMapPage }))
+  loadTasteMap().then((m) => ({ default: m.TasteMapPage }))
 );
 const AuthPage = lazy(() =>
-  import('./pages/AuthPage').then((m) => ({ default: m.AuthPage }))
+  loadAuth().then((m) => ({ default: m.AuthPage }))
 );
 const ProfilePage = lazy(() =>
-  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+  loadProfile().then((m) => ({ default: m.ProfilePage }))
 );
 
 function AppShell() {
@@ -47,6 +55,27 @@ function AppShell() {
   const wishlistCount = Object.values(entries).filter(
     (e) => e.status === 'want_to_play'
   ).length;
+
+  // Prefetch lazy route chunks during browser idle time so page switches are instant
+  useEffect(() => {
+    const prefetch = () => {
+      void loadCollections();
+      void loadTasteMap();
+      void loadDeals();
+      void loadGameDetail();
+      void loadPersonalShelf();
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(prefetch, { timeout: 1500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetch, 1000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Scroll to top when navigating between distinct pages, while letting
   // /collections restore its own position when returning from /games/:slug.
@@ -97,15 +126,7 @@ function AppShell() {
         onOpenShelf={() => setIsShelfOpen(true)}
       />
 
-      <Suspense
-        fallback={
-          <main className="flex min-h-[75vh] items-center justify-center pt-20">
-            <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#787672] uppercase">
-              Loading
-            </p>
-          </main>
-        }
-      >
+      <Suspense fallback={<main className="min-h-screen bg-[#080809]" />}>
         <Routes>
           <Route path="/" element={<HomePage isModalOpen={isModalOpen} />} />
           <Route path="/discover" element={<Navigate to="/taste-map" replace />} />

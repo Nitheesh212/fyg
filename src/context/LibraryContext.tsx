@@ -20,6 +20,49 @@ import { useAuth } from './AuthContext';
 
 const LEGACY_STORAGE_KEY = 'fyg_library_v3';
 const PREFS_STORAGE_KEY = 'fyg_prefs_v1';
+const USER_CACHE_PREFIX = 'fyg_user_lib_v1_';
+
+function readUserCache(
+  uid: string
+): Pick<LibraryState, 'entries' | 'customCollections' | 'seedGameIds'> | null {
+  try {
+    const raw = window.localStorage.getItem(`${USER_CACHE_PREFIX}${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<
+      Pick<LibraryState, 'entries' | 'customCollections' | 'seedGameIds'>
+    >;
+    if (!parsed || typeof parsed.entries !== 'object') return null;
+    return {
+      entries: parsed.entries ?? {},
+      customCollections: Array.isArray(parsed.customCollections)
+        ? parsed.customCollections
+        : [],
+      seedGameIds: Array.isArray(parsed.seedGameIds) ? parsed.seedGameIds : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeUserCache(
+  uid: string,
+  payload: Pick<LibraryState, 'entries' | 'customCollections' | 'seedGameIds'>
+): void {
+  try {
+    window.localStorage.setItem(`${USER_CACHE_PREFIX}${uid}`, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function clearUserCache(uid: string | null): void {
+  if (!uid) return;
+  try {
+    window.localStorage.removeItem(`${USER_CACHE_PREFIX}${uid}`);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface UserPrefs {
   region: RegionCode;
@@ -213,7 +256,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     dataRef.current = data;
-  }, [data]);
+    const uid = user?.id ?? null;
+    if (uid && activeUserIdRef.current === uid && !libraryLoading) {
+      writeUserCache(uid, data);
+    }
+  }, [data, libraryLoading, user?.id]);
 
   useEffect(() => {
     savePrefs(prefs);
@@ -241,10 +288,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadUserLibrary = useCallback(
-    async (uid: string) => {
+    async (uid: string, silent = false) => {
       if (!supabase) return;
       const seq = ++loadSeqRef.current;
-      setLibraryLoading(true);
+      if (!silent) setLibraryLoading(true);
       setSyncError(null);
 
       try {
@@ -317,6 +364,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         };
         dataRef.current = nextData;
         setData(nextData);
+        writeUserCache(uid, nextData);
       } catch (err) {
         if (seq === loadSeqRef.current) {
           setSyncError(
@@ -338,18 +386,34 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     const nextUid = user?.id ?? null;
 
     if (activeUserIdRef.current !== nextUid) {
+      const prevUid = activeUserIdRef.current;
       clearNoteTimers();
       activeUserIdRef.current = nextUid;
       setSyncError(null);
 
-      const cleared = emptyUserData();
-      dataRef.current = cleared;
-      setData(cleared);
+      // Clear previous user's cache immediately on logout / account switch for strict isolation
+      if (prevUid && prevUid !== nextUid) {
+        clearUserCache(prevUid);
+      }
 
       if (nextUid && supabase) {
+        const cached = readUserCache(nextUid);
+        if (cached) {
+          // Paint cached library instantly on frame 1; refresh silently from Supabase below
+          dataRef.current = cached;
+          setData(cached);
+          setLibraryLoading(false);
+        } else {
+          const cleared = emptyUserData();
+          dataRef.current = cleared;
+          setData(cleared);
+        }
         setLegacyLocalCount(countLegacyItems(readLegacyLibrary()));
-        void loadUserLibrary(nextUid);
+        void loadUserLibrary(nextUid, Boolean(cached));
       } else {
+        const cleared = emptyUserData();
+        dataRef.current = cleared;
+        setData(cleared);
         loadSeqRef.current += 1;
         setLibraryLoading(false);
       }
