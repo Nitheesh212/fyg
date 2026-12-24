@@ -154,6 +154,7 @@ export function GameDetailPage() {
   }
 
   const entry = getEntry(game.id);
+  const canRate = Boolean(entry && entry.status !== 'want_to_play');
   const comparableOffers = getComparableOffers(
     liveOffers && liveOffers.length > 0 ? liveOffers : game.offers,
     region
@@ -323,7 +324,7 @@ export function GameDetailPage() {
                         }}
                         className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors ${
                           lockedByWishlist
-                            ? 'cursor-not-allowed border border-[#eae8e3]/[0.06] text-[#6c6b68]/50 opacity-45'
+                            ? 'cursor-not-allowed border border-[#eae8e3]/[0.09] text-[#787672]/80 opacity-70'
                             : active
                               ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
                               : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
@@ -336,61 +337,62 @@ export function GameDetailPage() {
                 )}
               </div>
 
-              {/* Personal rating + notes when on shelf */}
-              {entry && (
-                <div className="mt-6 grid grid-cols-1 gap-5 border-t border-[#eae8e3]/[0.07] pt-5 md:grid-cols-12">
-                  <div className="md:col-span-4">
-                    <label
-                      htmlFor="personal-rating"
-                      className="block font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase"
-                    >
-                      Personal Rating (1–10)
-                    </label>
-                    <select
-                      id="personal-rating"
-                      disabled={entry.status === 'want_to_play'}
-                      value={entry.status === 'want_to_play' ? '' : (entry.personalRating ?? '')}
-                      onChange={(e) =>
-                        setPersonalRating(
-                          game.id,
-                          e.target.value === '' ? null : Number(e.target.value)
-                        )
-                      }
-                      className="mt-2 w-full border border-[#eae8e3]/[0.12] bg-[#080809] px-3 py-2 text-[13px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      <option value="">
-                        {entry.status === 'want_to_play'
-                          ? 'Play first to rate'
-                          : 'Not rated yet'}
+              {/* Personal rating + notes — always visible; rating stays locked until marked Playing / Played / Completed */}
+              <div className="mt-6 grid grid-cols-1 gap-5 border-t border-[#eae8e3]/[0.07] pt-5 md:grid-cols-12">
+                <div className="md:col-span-4">
+                  <label
+                    htmlFor="personal-rating"
+                    className="block font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase"
+                  >
+                    Personal Rating (1–10)
+                  </label>
+                  <select
+                    id="personal-rating"
+                    disabled={!canRate}
+                    value={canRate ? (entry?.personalRating ?? '') : ''}
+                    onChange={(e) =>
+                      setPersonalRating(
+                        game.id,
+                        e.target.value === '' ? null : Number(e.target.value)
+                      )
+                    }
+                    className="mt-2 w-full border border-[#eae8e3]/[0.12] bg-[#080809] px-3 py-2 text-[13px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <option value="">
+                      {canRate ? 'Not rated yet' : 'Play first to rate'}
+                    </option>
+                    {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
+                      <option key={n} value={n}>
+                        {n} / 10
                       </option>
-                      {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n}>
-                          {n} / 10
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="md:col-span-8">
-                    <label
-                      htmlFor="personal-note"
-                      className="block font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase"
-                    >
-                      Personal Note
-                    </label>
-                    <textarea
-                      id="personal-note"
-                      rows={2}
-                      maxLength={2000}
-                      value={entry.personalNote}
-                      onChange={(e) => setPersonalNote(game.id, e.target.value)}
-                      onBlur={() => flushPendingNotes(game.id)}
-                      placeholder="Jot down a memory, mood, or reason to revisit…"
-                      className="mt-2 w-full resize-none border border-[#eae8e3]/[0.12] bg-[#080809] px-3 py-2 text-[13px] text-[#eae8e3] placeholder:text-[#565553] focus:border-[#eae8e3]/[0.35] focus:outline-none"
-                    />
-                  </div>
+                    ))}
+                  </select>
                 </div>
-              )}
+
+                <div className="md:col-span-8">
+                  <label
+                    htmlFor="personal-note"
+                    className="block font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase"
+                  >
+                    Personal Note
+                  </label>
+                  <textarea
+                    id="personal-note"
+                    rows={2}
+                    maxLength={2000}
+                    disabled={!entry}
+                    value={entry?.personalNote ?? ''}
+                    onChange={(e) => setPersonalNote(game.id, e.target.value)}
+                    onBlur={() => flushPendingNotes(game.id)}
+                    placeholder={
+                      entry
+                        ? 'Jot down a memory, mood, or reason to revisit…'
+                        : 'Select a status above to add a note…'
+                    }
+                    className="mt-2 w-full resize-none border border-[#eae8e3]/[0.12] bg-[#080809] px-3 py-2 text-[13px] text-[#eae8e3] placeholder:text-[#565553] focus:border-[#eae8e3]/[0.35] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </div>
+              </div>
 
               {/* Custom collections assignment */}
               {customCollections.length > 0 && (
