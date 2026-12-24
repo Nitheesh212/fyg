@@ -294,40 +294,26 @@ export function GameDetailPage() {
                 )}
               </div>
 
-              {/* Status selector: Currently Playing + Completed can both be active; Want to Play locks both */}
+              {/* Status selector: all options always clickable; Currently Playing + Completed can both be active */}
               <div className="mt-5 flex flex-wrap gap-2">
                 {(['playing', 'want_to_play', 'played', 'completed'] as PrimaryShelfStatus[]).map(
                   (statusKey) => {
                     const active = hasShelfStatus(entry?.status, statusKey);
-                    const lockedByWishlist =
-                      entry?.status === 'want_to_play' &&
-                      (statusKey === 'playing' || statusKey === 'completed');
                     return (
                       <button
                         key={statusKey}
                         type="button"
-                        disabled={lockedByWishlist}
                         aria-pressed={active}
-                        title={
-                          lockedByWishlist
-                            ? 'Unselect Want to Play first to mark Currently Playing or Completed'
-                            : statusKey === 'want_to_play' && active
-                              ? 'Click again to unlock Currently Playing / Completed'
-                              : undefined
-                        }
-                        onClick={() => {
-                          if (lockedByWishlist) return;
+                        onClick={() =>
                           setStatus(
                             game.id,
                             computeNextShelfStatus(entry?.status, statusKey)
-                          );
-                        }}
+                          )
+                        }
                         className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors ${
-                          lockedByWishlist
-                            ? 'cursor-not-allowed border border-[#eae8e3]/[0.09] text-[#787672]/80 opacity-70'
-                            : active
-                              ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
-                              : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
+                          active
+                            ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
+                            : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
                         }`}
                       >
                         {SHELF_STATUS_META[statusKey].label}

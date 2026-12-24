@@ -31,20 +31,18 @@ export function hasShelfStatus(
 
 /**
  * Allows `playing` and `completed` to be toggled together (`playing_completed`).
- * `want_to_play` is mutually exclusive with both `playing` and `completed`.
+ * Switching to `want_to_play` clears active/completed statuses, and clicking
+ * any other status while on `want_to_play` switches immediately in one click.
  */
 export function computeNextShelfStatus(
   current: ShelfStatus | undefined,
   clicked: PrimaryShelfStatus
 ): ShelfStatus {
   if (clicked === 'want_to_play') {
-    return current === 'want_to_play' ? 'played' : 'want_to_play';
+    return 'want_to_play';
   }
   if (clicked === 'played') {
     return 'played';
-  }
-  if (current === 'want_to_play') {
-    return 'want_to_play';
   }
   if (clicked === 'playing') {
     if (current === 'playing_completed') return 'completed';
