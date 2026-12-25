@@ -277,20 +277,25 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
   );
 
   const myCollectionGames = useMemo(() => {
-    // Collection excludes Wishlist ("want_to_play") items — those live in Wishlist & Deals
+    if (shelfFilter === 'favourites') {
+      // Show every favourited game regardless of play status (including legacy want_to_play favourites)
+      return Object.keys(entries)
+        .filter((id) => entries[id]?.isFavourite)
+        .map((id) => resolveOwnedGame(id))
+        .filter((g): g is Game => Boolean(g));
+    }
+    // Collection excludes pure Wishlist ("want_to_play") items — those live in Wishlist & Deals
     const all = Object.keys(entries)
       .filter((id) => entries[id]?.status !== 'want_to_play')
       .map((id) => resolveOwnedGame(id))
       .filter((g): g is Game => Boolean(g));
     if (shelfFilter === 'all') return all;
-    if (shelfFilter === 'favourites') {
-      return all.filter((g) => entries[g.id]?.isFavourite);
-    }
     return all.filter((g) => hasShelfStatus(entries[g.id]?.status, shelfFilter));
   }, [entries, resolveOwnedGame, shelfFilter]);
 
   const shelfCounts = useMemo(() => {
-    const collectionEntries = Object.values(entries).filter(
+    const allEntries = Object.values(entries);
+    const collectionEntries = allEntries.filter(
       (e) => e.status !== 'want_to_play'
     );
     const map: Record<ShelfFilter, number> = {
@@ -304,6 +309,8 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
       if (hasShelfStatus(e.status, 'playing')) map.playing += 1;
       if (hasShelfStatus(e.status, 'completed')) map.completed += 1;
       if (e.status === 'played') map.played += 1;
+    }
+    for (const e of allEntries) {
       if (e.isFavourite) map.favourites += 1;
     }
     return map;

@@ -154,7 +154,9 @@ export function GameDetailPage() {
   }
 
   const entry = getEntry(game.id);
-  const canRate = Boolean(entry && entry.status !== 'want_to_play');
+  const canRate = Boolean(
+    entry && entry.status !== 'want_to_play' && entry.status !== 'favourite'
+  );
   const comparableOffers = getComparableOffers(
     liveOffers && liveOffers.length > 0 ? liveOffers : game.offers,
     region

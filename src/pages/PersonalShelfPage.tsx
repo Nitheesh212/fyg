@@ -426,8 +426,12 @@ export function PersonalShelfPage() {
 
                         <select
                           aria-label={`Personal rating for ${game.title}`}
-                          disabled={entry.status === 'want_to_play'}
-                          value={entry.status === 'want_to_play' ? '' : (entry.personalRating ?? '')}
+                          disabled={entry.status === 'want_to_play' || entry.status === 'favourite'}
+                          value={
+                            entry.status === 'want_to_play' || entry.status === 'favourite'
+                              ? ''
+                              : (entry.personalRating ?? '')
+                          }
                           onChange={(e) =>
                             setPersonalRating(
                               game.id,
@@ -437,7 +441,9 @@ export function PersonalShelfPage() {
                           className="border border-[#eae8e3]/[0.12] bg-[#080809] px-2.5 py-1.5 font-mono text-[10px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           <option value="">
-                            {entry.status === 'want_to_play' ? 'Play first' : 'Unrated'}
+                            {entry.status === 'want_to_play' || entry.status === 'favourite'
+                              ? 'Play first'
+                              : 'Unrated'}
                           </option>
                           {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
                             <option key={n} value={n}>

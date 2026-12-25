@@ -532,9 +532,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (!requireAuth('Sign in to update game statuses on your shelf.')) return;
       const uid = activeUserIdRef.current;
       if (!uid) return;
-      // Games marked "Want to Play" cannot carry a personal rating
+      // Games without a play status cannot carry a personal rating
       const patch: Partial<UserGameEntry> =
-        status === 'want_to_play' ? { status, personalRating: null } : { status };
+        status === 'want_to_play' || status === 'favourite'
+          ? { status, personalRating: null }
+          : { status };
       const nextEntry = applyEntryPatch(gameId, patch, status);
       persistEntry(uid, nextEntry);
     },
@@ -547,12 +549,39 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const uid = activeUserIdRef.current;
       if (!uid) return;
       const existing = dataRef.current.entries[gameId];
-      const nextEntry = applyEntryPatch(gameId, {
-        isFavourite: existing ? !existing.isFavourite : true,
-      });
+      // Un-favouriting a favourite-only entry with no note/rating removes the empty row cleanly
+      if (
+        existing &&
+        existing.isFavourite &&
+        existing.status === 'favourite' &&
+        !existing.personalNote.trim() &&
+        existing.personalRating === null
+      ) {
+        const nextEntries = { ...dataRef.current.entries };
+        delete nextEntries[gameId];
+        const nextData = { ...dataRef.current, entries: nextEntries };
+        dataRef.current = nextData;
+        setData(nextData);
+        if (!supabase) return;
+        void trackWrite(async () => {
+          const { error } = await supabase!
+            .from('user_games')
+            .delete()
+            .eq('user_id', uid)
+            .eq('game_slug', gameId);
+          return { error };
+        });
+        return;
+      }
+
+      const nextEntry = applyEntryPatch(
+        gameId,
+        { isFavourite: existing ? !existing.isFavourite : true },
+        'favourite'
+      );
       persistEntry(uid, nextEntry);
     },
-    [applyEntryPatch, persistEntry, requireAuth]
+    [applyEntryPatch, persistEntry, requireAuth, trackWrite]
   );
 
   const setPersonalRating = useCallback(
@@ -561,8 +590,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const uid = activeUserIdRef.current;
       if (!uid) return;
       const existing = dataRef.current.entries[gameId];
-      // Prevent rating a game that hasn't been played yet (missing or Want to Play)
-      if (!existing || existing.status === 'want_to_play') return;
+      // Prevent rating a game that hasn't been played yet (missing, Want to Play, or Favourite only)
+      if (!existing || existing.status === 'want_to_play' || existing.status === 'favourite') return;
       const cleanRating =
         rating === null ? null : Math.min(10, Math.max(1, Math.round(rating)));
       const nextEntry = applyEntryPatch(gameId, { personalRating: cleanRating });

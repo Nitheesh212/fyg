@@ -21,6 +21,7 @@ const ELIGIBLE_STATUSES = new Set([
   'completed',
   'playing_completed',
   'want_to_play',
+  'favourite',
 ]);
 
 /**

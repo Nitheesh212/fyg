@@ -15,9 +15,10 @@ export type ShelfStatus =
   | 'played'
   | 'completed'
   | 'want_to_play'
-  | 'playing_completed';
+  | 'playing_completed'
+  | 'favourite';
 
-export type PrimaryShelfStatus = Exclude<ShelfStatus, 'playing_completed'>;
+export type PrimaryShelfStatus = Exclude<ShelfStatus, 'playing_completed' | 'favourite'>;
 
 export function hasShelfStatus(
   status: ShelfStatus | undefined,
@@ -235,6 +236,11 @@ export const SHELF_STATUS_META: Record<
     label: 'Playing · Completed',
     shortLabel: 'Playing · Done',
     description: 'Completed and actively replaying',
+  },
+  favourite: {
+    label: 'Favourite Only',
+    shortLabel: 'Favourite',
+    description: 'Marked as a favourite without a play status',
   },
 };
 
