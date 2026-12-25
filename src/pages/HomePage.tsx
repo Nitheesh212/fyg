@@ -92,6 +92,15 @@ export function HomePage({ isModalOpen }: HomePageProps) {
     [getCollectionGames]
   );
 
+  const activeFeaturedGame = featuredGames[safeIndex];
+  const heroKicker = useMemo(() => {
+    if (!activeFeaturedGame || featuredSource !== 'community') return undefined;
+    const logCount = featuredLogCounts[activeFeaturedGame.id];
+    if (!logCount) return undefined;
+    const rank = String(safeIndex + 1).padStart(2, '0');
+    return `Most Logged · #${rank} · ${logCount} ${logCount === 1 ? 'shelf' : 'shelves'}`;
+  }, [activeFeaturedGame, featuredLogCounts, featuredSource, safeIndex]);
+
   // Brief frameless dark hero shell during the very first cold fetch (no full-screen text spinner)
   if (isLoading && source !== 'rawg') {
     return (
@@ -109,15 +118,6 @@ export function HomePage({ isModalOpen }: HomePageProps) {
       </main>
     );
   }
-
-  const activeFeaturedGame = featuredGames[safeIndex];
-  const heroKicker = useMemo(() => {
-    if (!activeFeaturedGame || featuredSource !== 'community') return undefined;
-    const logCount = featuredLogCounts[activeFeaturedGame.id];
-    if (!logCount) return undefined;
-    const rank = String(safeIndex + 1).padStart(2, '0');
-    return `Most Logged · #${rank} · ${logCount} ${logCount === 1 ? 'shelf' : 'shelves'}`;
-  }, [activeFeaturedGame, featuredLogCounts, featuredSource, safeIndex]);
 
   return (
     <main>

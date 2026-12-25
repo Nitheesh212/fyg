@@ -38,8 +38,9 @@ export function FeaturedCarousel({
   const [viewport, setViewport] = useState({ width: 1280, height: 820 });
 
   const count = games.length;
-  const activeGame = games[activeIndex];
-  const isSaved = savedIds.has(activeGame.id);
+  const safeIdx = count > 0 ? Math.min(Math.max(activeIndex, 0), count - 1) : 0;
+  const activeGame = games[safeIdx];
+  const isSaved = activeGame ? savedIds.has(activeGame.id) : false;
 
   // Measure viewport so covers and controls always fit above the fold on short laptops
   useEffect(() => {
@@ -113,6 +114,8 @@ export function FeaturedCarousel({
       pointerMoved.current = false;
     }, 30);
   };
+
+  if (!activeGame) return null;
 
   // Responsive geometry for pure square cover artwork stack (clamped by both width & height)
   const isMobile = viewport.width < 640;

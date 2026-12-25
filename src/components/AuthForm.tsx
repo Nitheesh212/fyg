@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
@@ -13,6 +13,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, reason }: AuthFormProp
   const { signIn, signUp, isConfigured } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -161,17 +162,32 @@ export function AuthForm({ mode, onModeChange, onSuccess, reason }: AuthFormProp
           >
             Password
           </label>
-          <input
-            id={`auth-password-${mode}`}
-            type="password"
-            required
-            minLength={6}
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={mode === 'register' ? 'At least 6 characters' : '••••••••'}
-            className="mt-1.5 w-full border border-[#eae8e3]/[0.12] bg-[#080809] px-3.5 py-2.5 text-[13.5px] text-[#eae8e3] placeholder:text-[#565553] focus:border-[#eae8e3]/[0.38] focus:outline-none"
-          />
+          <div className="relative mt-1.5">
+            <input
+              id={`auth-password-${mode}`}
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={6}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={mode === 'register' ? 'At least 6 characters' : '••••••••'}
+              className="w-full border border-[#eae8e3]/[0.12] bg-[#080809] py-2.5 pr-11 pl-3.5 text-[13.5px] text-[#eae8e3] placeholder:text-[#565553] focus:border-[#eae8e3]/[0.38] focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#787672] transition-colors hover:bg-[#eae8e3]/[0.06] hover:text-[#eae8e3] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#eae8e3]/50"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" strokeWidth={1.6} />
+              ) : (
+                <Eye className="h-4 w-4" strokeWidth={1.6} />
+              )}
+            </button>
+          </div>
         </div>
 
         <button
@@ -193,6 +209,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, reason }: AuthFormProp
               onClick={() => {
                 setError(null);
                 setConfirmationMsg(null);
+                setShowPassword(false);
                 onModeChange('register');
               }}
               className="text-[#eae8e3] underline decoration-[#eae8e3]/30 underline-offset-4 transition-colors hover:decoration-[#eae8e3]"
@@ -208,6 +225,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, reason }: AuthFormProp
               onClick={() => {
                 setError(null);
                 setConfirmationMsg(null);
+                setShowPassword(false);
                 onModeChange('login');
               }}
               className="text-[#eae8e3] underline decoration-[#eae8e3]/30 underline-offset-4 transition-colors hover:decoration-[#eae8e3]"

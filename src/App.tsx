@@ -2,6 +2,7 @@ import { MotionConfig } from 'framer-motion';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthModal } from './components/AuthModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { SearchOverlay } from './components/SearchOverlay';
@@ -204,17 +205,19 @@ function AppShell() {
 
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <AuthProvider>
-        <CatalogueProvider>
-          <LibraryProvider>
-            <BrowserRouter>
-              <AppShell />
-            </BrowserRouter>
-          </LibraryProvider>
-        </CatalogueProvider>
-      </AuthProvider>
-    </MotionConfig>
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <AuthProvider>
+          <CatalogueProvider>
+            <LibraryProvider>
+              <BrowserRouter>
+                <AppShell />
+              </BrowserRouter>
+            </LibraryProvider>
+          </CatalogueProvider>
+        </AuthProvider>
+      </MotionConfig>
+    </ErrorBoundary>
   );
 }
 
