@@ -232,7 +232,19 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
           log_count: Number(row.log_count) || 0,
         }))
         .filter((row) => row.log_count > 0);
-      setCommunityTop(parsed);
+      setCommunityTop((prev) => {
+        if (
+          prev.length === parsed.length &&
+          prev.every(
+            (p, i) =>
+              p.game_slug === parsed[i].game_slug &&
+              p.log_count === parsed[i].log_count
+          )
+        ) {
+          return prev;
+        }
+        return parsed;
+      });
     } catch {
       // Silently ignore transient errors so homepage stays responsive
     }

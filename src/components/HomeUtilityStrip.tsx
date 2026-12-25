@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCatalogue } from '../context/CatalogueContext';
@@ -12,10 +12,11 @@ import { hasShelfStatus } from '../types/game';
  * - Guests (Option 1): Explains FYG's three core pillars with direct links.
  * - Signed-in members (Option 3): Upgrades into live counts from their real shelf.
  */
-export function HomeUtilityStrip() {
+export const HomeUtilityStrip = memo(function HomeUtilityStrip() {
   const { user } = useAuth();
   const { entries, savedIds } = useLibrary();
   const { tasteModel } = useCatalogue();
+  const [freshMatches, setFreshMatches] = useState<number>(0);
 
   const stats = useMemo(() => {
     const allEntries = Object.values(entries);
@@ -33,23 +34,40 @@ export function HomeUtilityStrip() {
       .filter((id) => Boolean(tasteModel.gamesById.get(id)))
       .slice(0, 4);
 
-    const freshMatches =
-      validSeedIds.length > 0
-        ? getRecommendationsForSeeds(tasteModel, validSeedIds, {
-            excludeIds: new Set([...savedIds, ...validSeedIds]),
-            limit: 8,
-            entries,
-          }).length
-        : 0;
-
     return {
       collectionCount: collectionEntries.length,
       wishlistCount: wishlistEntries.length,
       playingCount,
       completedCount,
-      freshMatches,
+      validSeedIds,
     };
-  }, [entries, savedIds, tasteModel]);
+  }, [entries, tasteModel]);
+
+  // Compute recommendation match count during idle time so homepage paint & navigation stay instant
+  useEffect(() => {
+    if (!user || stats.validSeedIds.length === 0) {
+      setFreshMatches(0);
+      return;
+    }
+    const compute = () => {
+      const count = getRecommendationsForSeeds(tasteModel, stats.validSeedIds, {
+        excludeIds: new Set([...savedIds, ...stats.validSeedIds]),
+        limit: 8,
+        entries,
+      }).length;
+      setFreshMatches(count);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(compute, { timeout: 600 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(compute, 120);
+    return () => window.clearTimeout(timer);
+  }, [entries, savedIds, stats.validSeedIds, tasteModel, user]);
 
   if (user) {
     return (
@@ -91,12 +109,12 @@ export function HomeUtilityStrip() {
                 Taste Map
               </p>
               <p className="mt-1.5 text-[14.5px] text-[#eae8e3]">
-                {stats.freshMatches > 0
-                  ? `${stats.freshMatches} fresh ${stats.freshMatches === 1 ? 'match' : 'matches'}`
+                {freshMatches > 0
+                  ? `${freshMatches} fresh ${freshMatches === 1 ? 'match' : 'matches'}`
                   : 'Waiting for your first game'}
               </p>
               <p className="mt-0.5 text-[12px] text-[#8e8d8a]">
-                {stats.freshMatches > 0
+                {freshMatches > 0
                   ? 'Connected across your shelf'
                   : 'Add titles to map real connections'}
               </p>
@@ -198,4 +216,4 @@ export function HomeUtilityStrip() {
       </div>
     </section>
   );
-}
+});

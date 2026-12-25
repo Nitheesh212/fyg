@@ -1,5 +1,5 @@
 import { MotionConfig } from 'framer-motion';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthModal } from './components/AuthModal';
 import { Footer } from './components/Footer';
@@ -42,6 +42,15 @@ const ProfilePage = lazy(() =>
   loadProfile().then((m) => ({ default: m.ProfilePage }))
 );
 
+const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
+  '/collections': loadCollections,
+  '/taste-map': loadTasteMap,
+  '/deals': loadDeals,
+  '/shelf': loadPersonalShelf,
+  '/auth': loadAuth,
+  '/profile': loadProfile,
+};
+
 function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,12 +60,30 @@ function AppShell() {
   const { authPrompt } = useAuth();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isShelfOpen, setIsShelfOpen] = useState(false);
+  const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
+  const [hasOpenedShelf, setHasOpenedShelf] = useState(false);
 
-  const wishlistCount = Object.values(entries).filter(
-    (e) => e.status === 'want_to_play'
-  ).length;
+  const wishlistCount = useMemo(
+    () => Object.values(entries).filter((e) => e.status === 'want_to_play').length,
+    [entries]
+  );
 
-  // Prefetch lazy route chunks during browser idle time so page switches are instant
+  const handlePrefetchRoute = useCallback((path: string) => {
+    const loader = ROUTE_PREFETCH[path];
+    if (loader) void loader();
+  }, []);
+
+  const handleOpenSearch = useCallback(() => {
+    setHasOpenedSearch(true);
+    setIsSearchOpen(true);
+  }, []);
+
+  const handleOpenShelf = useCallback(() => {
+    setHasOpenedShelf(true);
+    setIsShelfOpen(true);
+  }, []);
+
+  // Prefetch lazy route chunks quickly after first paint so page switches are instant
   useEffect(() => {
     const prefetch = () => {
       void loadCollections();
@@ -64,20 +91,22 @@ function AppShell() {
       void loadDeals();
       void loadGameDetail();
       void loadPersonalShelf();
+      void loadAuth();
+      void loadProfile();
     };
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
     if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(prefetch, { timeout: 1500 });
+      const id = w.requestIdleCallback(prefetch, { timeout: 450 });
       return () => w.cancelIdleCallback?.(id);
     }
-    const timer = window.setTimeout(prefetch, 1000);
+    const timer = window.setTimeout(prefetch, 250);
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Scroll to top when navigating between distinct pages, while letting
+  // Scroll to top instantly when navigating between distinct pages, while letting
   // /collections restore its own position when returning from /games/:slug.
   useEffect(() => {
     const prev = prevPathRef.current;
@@ -87,7 +116,7 @@ function AppShell() {
     const returningToCollections =
       location.pathname === '/collections' && prev.startsWith('/games/');
     if (!returningToCollections) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, [location.pathname]);
 
@@ -99,19 +128,22 @@ function AppShell() {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsSearchOpen(true);
+        handleOpenSearch();
       } else if (!isTyping && e.key === '/' && !isShelfOpen) {
         e.preventDefault();
-        setIsSearchOpen(true);
+        handleOpenSearch();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isShelfOpen]);
+  }, [handleOpenSearch, isShelfOpen]);
 
-  const handleSelectGame = (game: Game) => {
-    navigate(`/games/${game.id}`);
-  };
+  const handleSelectGame = useCallback(
+    (game: Game) => {
+      navigate(`/games/${game.id}`);
+    },
+    [navigate]
+  );
 
   const isModalOpen = isSearchOpen || isShelfOpen || authPrompt.isOpen;
 
@@ -122,8 +154,9 @@ function AppShell() {
 
       <Navbar
         wishlistCount={wishlistCount}
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenShelf={() => setIsShelfOpen(true)}
+        onOpenSearch={handleOpenSearch}
+        onOpenShelf={handleOpenShelf}
+        onPrefetchRoute={handlePrefetchRoute}
       />
 
       <Suspense fallback={<main className="min-h-screen bg-[#080809]" />}>
@@ -146,19 +179,23 @@ function AppShell() {
 
       <Footer />
 
-      <SearchOverlay
-        isOpen={isSearchOpen}
-        games={games}
-        onClose={() => setIsSearchOpen(false)}
-        onSelectGame={handleSelectGame}
-      />
+      {hasOpenedSearch && (
+        <SearchOverlay
+          isOpen={isSearchOpen}
+          games={games}
+          onClose={() => setIsSearchOpen(false)}
+          onSelectGame={handleSelectGame}
+        />
+      )}
 
-      <ShelfDrawer
-        isOpen={isShelfOpen}
-        games={games}
-        onClose={() => setIsShelfOpen(false)}
-        onSelectGame={handleSelectGame}
-      />
+      {hasOpenedShelf && (
+        <ShelfDrawer
+          isOpen={isShelfOpen}
+          games={games}
+          onClose={() => setIsShelfOpen(false)}
+          onSelectGame={handleSelectGame}
+        />
+      )}
 
       <AuthModal />
     </div>

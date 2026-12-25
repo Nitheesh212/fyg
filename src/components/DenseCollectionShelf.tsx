@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useCatalogue } from '../context/CatalogueContext';
 import { ALL_GENRE_TABS } from '../data/curation';
 import { Game, GameGenre } from '../types/game';
@@ -20,7 +20,10 @@ const SHELF_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
  * - Short leave debounce prevents flicker when crossing gaps between spines
  * - Idle-clean readout appears only while hovering or focusing a sleeve
  */
-export function DenseCollectionShelf({ games, onSelectGame }: DenseCollectionShelfProps) {
+export const DenseCollectionShelf = memo(function DenseCollectionShelf({
+  games,
+  onSelectGame,
+}: DenseCollectionShelfProps) {
   const prefersReducedMotion = useReducedMotion();
   const { getGamesForGenre, ensureGenreLoaded, loadingGenre } = useCatalogue();
   const [selectedGenre, setSelectedGenre] = useState<'All' | GameGenre>('All');
@@ -87,6 +90,7 @@ export function DenseCollectionShelf({ games, onSelectGame }: DenseCollectionShe
     <section
       id="collection"
       aria-label="Full disc shelf collection"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 500px' }}
       className="relative border-t border-[#eae8e3]/[0.07] py-12 md:py-16"
     >
       <div className="mx-auto max-w-[1440px] px-6 md:px-10">
@@ -227,6 +231,7 @@ export function DenseCollectionShelf({ games, onSelectGame }: DenseCollectionShe
                     src={game.cover}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     draggable={false}
                     className="h-full w-full rounded-full object-cover opacity-80 mix-blend-luminosity"
                   />
@@ -245,6 +250,7 @@ export function DenseCollectionShelf({ games, onSelectGame }: DenseCollectionShe
                     src={game.cover}
                     alt={`${game.title} cover`}
                     loading="lazy"
+                    decoding="async"
                     draggable={false}
                     className="h-full w-full object-cover"
                   />
@@ -337,4 +343,4 @@ export function DenseCollectionShelf({ games, onSelectGame }: DenseCollectionShe
       </div>
     </section>
   );
-}
+});

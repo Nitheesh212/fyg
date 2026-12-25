@@ -1,13 +1,15 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 
 /**
  * Quiet three-step physical-media walkthrough above the footer, echoing FYG's
  * sleeve-and-disc mark so newcomers grasp the full loop at a glance.
  */
-export function HowItWorksSection() {
+export const HowItWorksSection = memo(function HowItWorksSection() {
   return (
     <section
       aria-label="How FYG works"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 340px' }}
       className="border-t border-[#eae8e3]/[0.07] bg-[#0a0a0d] py-16 md:py-20"
     >
       <div className="mx-auto max-w-[1440px] px-6 md:px-10">
@@ -97,4 +99,4 @@ export function HowItWorksSection() {
       </div>
     </section>
   );
-}
+});

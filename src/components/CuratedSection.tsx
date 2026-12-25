@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { memo, useMemo } from 'react';
 import { useCatalogue } from '../context/CatalogueContext';
 import { EXPERIENCE_COLLECTIONS } from '../data/curation';
 import { Game } from '../types/game';
@@ -15,17 +16,22 @@ const PRIMARY_EDITORIAL_IDS = [
   'adrenaline',
 ] as const;
 
-export function CuratedSection({ onSelectGame }: CuratedSectionProps) {
+export const CuratedSection = memo(function CuratedSection({ onSelectGame }: CuratedSectionProps) {
   const { getCollectionGames } = useCatalogue();
 
-  const sequences = EXPERIENCE_COLLECTIONS.filter((c) =>
-    (PRIMARY_EDITORIAL_IDS as readonly string[]).includes(c.id)
+  const sequences = useMemo(
+    () =>
+      EXPERIENCE_COLLECTIONS.filter((c) =>
+        (PRIMARY_EDITORIAL_IDS as readonly string[]).includes(c.id)
+      ),
+    []
   );
 
   return (
     <section
       id="curated"
       aria-label="Experience-driven editorial collections"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 960px' }}
       className="border-t border-[#eae8e3]/[0.07] py-24 md:py-28"
     >
       <div className="mx-auto max-w-[1440px] px-6 md:px-10">
@@ -100,4 +106,4 @@ export function CuratedSection({ onSelectGame }: CuratedSectionProps) {
       </div>
     </section>
   );
-}
+});

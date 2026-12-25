@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
+import { memo } from 'react';
 import { Game } from '../types/game';
 
 interface HiddenGemsSectionProps {
@@ -7,11 +8,12 @@ interface HiddenGemsSectionProps {
   onSelectGame: (game: Game) => void;
 }
 
-export function HiddenGemsSection({ games, onSelectGame }: HiddenGemsSectionProps) {
+export const HiddenGemsSection = memo(function HiddenGemsSection({ games, onSelectGame }: HiddenGemsSectionProps) {
   return (
     <section
       id="hidden-gems"
       aria-label="Hidden gems and overlooked releases"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 560px' }}
       className="border-t border-[#eae8e3]/[0.07] bg-[#0a0a0c] py-24 md:py-32"
     >
       <div className="mx-auto max-w-[1440px] px-6 md:px-10">
@@ -55,6 +57,7 @@ export function HiddenGemsSection({ games, onSelectGame }: HiddenGemsSectionProp
                   src={game.cover}
                   alt={`${game.title} cover artwork`}
                   loading="lazy"
+                  decoding="async"
                   draggable={false}
                   className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045]"
                 />
@@ -94,4 +97,4 @@ export function HiddenGemsSection({ games, onSelectGame }: HiddenGemsSectionProp
       </div>
     </section>
   );
-}
+});

@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { memo } from 'react';
 import { Game } from '../types/game';
 
 interface CoverCardProps {
@@ -15,7 +16,7 @@ interface CoverCardProps {
  * Zero borders, zero jewel cases, zero platform badges, zero plastic chrome.
  * Depth and separation come strictly from outer shadow and subtle elevation.
  */
-export function CoverCard({
+export const CoverCard = memo(function CoverCard({
   game,
   onSelect,
   showIndex = false,
@@ -38,6 +39,7 @@ export function CoverCard({
           src={game.cover}
           alt={`${game.title} cover artwork`}
           loading="lazy"
+          decoding="async"
           draggable={false}
           className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.035]"
         />
@@ -60,4 +62,4 @@ export function CoverCard({
       )}
     </motion.button>
   );
-}
+});

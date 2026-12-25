@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CuratedSection } from '../components/CuratedSection';
 import { DenseCollectionShelf } from '../components/DenseCollectionShelf';
@@ -63,19 +63,34 @@ export function HomePage({ isModalOpen }: HomePageProps) {
     }
   }, [activeCarouselIndex]);
 
-  const handleSelectGame = (game: Game) => {
-    navigate(`/games/${game.id}`);
-  };
+  const handleSelectGame = useCallback(
+    (game: Game) => {
+      navigate(`/games/${game.id}`);
+    },
+    [navigate]
+  );
 
   const metaById = useMemo(() => {
     const map = new Map(EXPERIENCE_COLLECTIONS.map((m) => [m.id, m]));
     return map;
   }, []);
 
-  const acclaimed = getCollectionGames('critically-acclaimed', 8);
-  const hiddenMasterpieces = getCollectionGames('hidden-masterpieces', 4);
-  const trendingNow = getCollectionGames('trending-now', 8);
-  const mostAnticipated = getCollectionGames('most-anticipated', 8);
+  const acclaimed = useMemo(
+    () => getCollectionGames('critically-acclaimed', 8),
+    [getCollectionGames]
+  );
+  const hiddenMasterpieces = useMemo(
+    () => getCollectionGames('hidden-masterpieces', 4),
+    [getCollectionGames]
+  );
+  const trendingNow = useMemo(
+    () => getCollectionGames('trending-now', 8),
+    [getCollectionGames]
+  );
+  const mostAnticipated = useMemo(
+    () => getCollectionGames('most-anticipated', 8),
+    [getCollectionGames]
+  );
 
   // Brief frameless dark hero shell during the very first cold fetch (no full-screen text spinner)
   if (isLoading && source !== 'rawg') {

@@ -8,6 +8,7 @@ interface NavbarProps {
   wishlistCount: number;
   onOpenSearch: () => void;
   onOpenShelf: () => void;
+  onPrefetchRoute?: (path: string) => void;
 }
 
 const NAV_ITEMS = [
@@ -16,7 +17,7 @@ const NAV_ITEMS = [
   { to: '/deals', label: 'Deals' },
 ];
 
-export function Navbar({ wishlistCount, onOpenSearch, onOpenShelf }: NavbarProps) {
+export function Navbar({ wishlistCount, onOpenSearch, onOpenShelf, onPrefetchRoute }: NavbarProps) {
   const { user, profile } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -70,6 +71,8 @@ export function Navbar({ wishlistCount, onOpenSearch, onOpenShelf }: NavbarProps
             <NavLink
               key={item.to}
               to={item.to}
+              onMouseEnter={() => onPrefetchRoute?.(item.to)}
+              onFocus={() => onPrefetchRoute?.(item.to)}
               className={({ isActive }) =>
                 `relative py-1 transition-colors duration-300 focus-visible:outline-none ${
                   isActive
@@ -132,6 +135,8 @@ export function Navbar({ wishlistCount, onOpenSearch, onOpenShelf }: NavbarProps
           {user ? (
             <Link
               to="/profile"
+              onMouseEnter={() => onPrefetchRoute?.('/profile')}
+              onFocus={() => onPrefetchRoute?.('/profile')}
               aria-label="Open member profile"
               className="hidden h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[#eae8e3]/[0.18] bg-[#141418] text-[12px] font-medium text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.4] md:flex"
             >
@@ -152,6 +157,8 @@ export function Navbar({ wishlistCount, onOpenSearch, onOpenShelf }: NavbarProps
           ) : (
             <Link
               to="/auth"
+              onMouseEnter={() => onPrefetchRoute?.('/auth')}
+              onFocus={() => onPrefetchRoute?.('/auth')}
               className="hidden items-center gap-1.5 rounded-full border border-[#eae8e3]/[0.14] px-3.5 py-1.5 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.34] md:inline-flex"
             >
               <User className="h-3.5 w-3.5 text-[#8e8d8a]" strokeWidth={1.6} />

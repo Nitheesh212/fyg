@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { EditorialCollectionMeta, Game } from '../types/game';
 import { CoverCard } from './CoverCard';
 
@@ -15,7 +15,7 @@ interface ExperienceRailProps {
  * Calm, spacious horizontal editorial rail displaying pure unmodified square covers
  * with transparent signal provenance labels.
  */
-export function ExperienceRail({
+export const ExperienceRail = memo(function ExperienceRail({
   meta,
   games,
   onSelectGame,
@@ -36,6 +36,7 @@ export function ExperienceRail({
     <section
       id={meta.id}
       aria-label={meta.title}
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 480px' }}
       className="border-t border-[#eae8e3]/[0.07] py-16 md:py-20"
     >
       <div className="mx-auto max-w-[1440px] px-6 md:px-10">
@@ -121,4 +122,4 @@ export function ExperienceRail({
       </div>
     </section>
   );
-}
+});
