@@ -264,24 +264,34 @@ export function GameDetailPage() {
 
             {/* Personal Shelf Controls */}
             <div className="mt-8 border border-[#eae8e3]/[0.09] bg-[#0c0c0f]/80 p-5 md:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => toggleFavourite(game.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[12px] transition-colors ${
-                      entry?.isFavourite
-                        ? 'border-[#eae8e3]/40 bg-[#eae8e3]/10 text-[#eae8e3]'
-                        : 'border-[#eae8e3]/[0.12] text-[#8e8d8a] hover:border-[#eae8e3]/[0.3] hover:text-[#eae8e3]'
-                    }`}
-                  >
-                    <Heart
-                      className="h-3.5 w-3.5"
-                      strokeWidth={1.6}
-                      fill={entry?.isFavourite ? 'currentColor' : 'none'}
-                    />
-                    <span>Favourite</span>
-                  </button>
+              {/* Row 1: Status selector + Remove */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2">
+                  {(['playing', 'want_to_play', 'played', 'completed'] as PrimaryShelfStatus[]).map(
+                    (statusKey) => {
+                      const active = hasShelfStatus(entry?.status, statusKey);
+                      return (
+                        <button
+                          key={statusKey}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setStatus(
+                              game.id,
+                              computeNextShelfStatus(entry?.status, statusKey)
+                            )
+                          }
+                          className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors ${
+                            active
+                              ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
+                              : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
+                          }`}
+                        >
+                          {SHELF_STATUS_META[statusKey].label}
+                        </button>
+                      );
+                    }
+                  )}
                 </div>
 
                 {entry && (
@@ -296,38 +306,9 @@ export function GameDetailPage() {
                 )}
               </div>
 
-              {/* Status selector: all options always clickable; Currently Playing + Completed can both be active */}
-              <div className="mt-5 flex flex-wrap gap-2">
-                {(['playing', 'want_to_play', 'played', 'completed'] as PrimaryShelfStatus[]).map(
-                  (statusKey) => {
-                    const active = hasShelfStatus(entry?.status, statusKey);
-                    return (
-                      <button
-                        key={statusKey}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() =>
-                          setStatus(
-                            game.id,
-                            computeNextShelfStatus(entry?.status, statusKey)
-                          )
-                        }
-                        className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors ${
-                          active
-                            ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
-                            : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
-                        }`}
-                      >
-                        {SHELF_STATUS_META[statusKey].label}
-                      </button>
-                    );
-                  }
-                )}
-              </div>
-
-              {/* Personal rating + notes — always visible; rating stays locked until marked Playing / Played / Completed */}
-              <div className="mt-6 grid grid-cols-1 gap-5 border-t border-[#eae8e3]/[0.07] pt-5 md:grid-cols-12">
-                <div className="md:col-span-4">
+              {/* Row 2: Personal Rating + Favourite */}
+              <div className="mt-5 flex flex-wrap items-end gap-4 border-t border-[#eae8e3]/[0.07] pt-5">
+                <div className="w-full max-w-[220px] flex-1">
                   <label
                     htmlFor="personal-rating"
                     className="block font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase"
@@ -357,29 +338,47 @@ export function GameDetailPage() {
                   </select>
                 </div>
 
-                <div className="md:col-span-8">
-                  <label
-                    htmlFor="personal-note"
-                    className="block font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase"
-                  >
-                    Personal Note
-                  </label>
-                  <textarea
-                    id="personal-note"
-                    rows={2}
-                    maxLength={2000}
-                    disabled={!entry}
-                    value={entry?.personalNote ?? ''}
-                    onChange={(e) => setPersonalNote(game.id, e.target.value)}
-                    onBlur={() => flushPendingNotes(game.id)}
-                    placeholder={
-                      entry
-                        ? 'Jot down a memory, mood, or reason to revisit…'
-                        : 'Select a status above to add a note…'
-                    }
-                    className="mt-2 w-full resize-none border border-[#eae8e3]/[0.12] bg-[#080809] px-3 py-2 text-[13px] text-[#eae8e3] placeholder:text-[#565553] focus:border-[#eae8e3]/[0.35] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                <button
+                  type="button"
+                  onClick={() => toggleFavourite(game.id)}
+                  className={`inline-flex h-[38px] items-center gap-1.5 rounded-full border px-4 text-[12px] transition-colors ${
+                    entry?.isFavourite
+                      ? 'border-[#eae8e3]/40 bg-[#eae8e3]/10 text-[#eae8e3]'
+                      : 'border-[#eae8e3]/[0.12] text-[#8e8d8a] hover:border-[#eae8e3]/[0.3] hover:text-[#eae8e3]'
+                  }`}
+                >
+                  <Heart
+                    className="h-3.5 w-3.5"
+                    strokeWidth={1.6}
+                    fill={entry?.isFavourite ? 'currentColor' : 'none'}
                   />
-                </div>
+                  <span>Favourite</span>
+                </button>
+              </div>
+
+              {/* Row 3: Personal Note (full width below) */}
+              <div className="mt-5">
+                <label
+                  htmlFor="personal-note"
+                  className="block font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase"
+                >
+                  Personal Note
+                </label>
+                <textarea
+                  id="personal-note"
+                  rows={2}
+                  maxLength={2000}
+                  disabled={!entry}
+                  value={entry?.personalNote ?? ''}
+                  onChange={(e) => setPersonalNote(game.id, e.target.value)}
+                  onBlur={() => flushPendingNotes(game.id)}
+                  placeholder={
+                    entry
+                      ? 'Jot down a memory, mood, or reason to revisit…'
+                      : 'Select a status above to add a note…'
+                  }
+                  className="mt-2 w-full resize-none border border-[#eae8e3]/[0.12] bg-[#080809] px-3 py-2 text-[13px] text-[#eae8e3] placeholder:text-[#565553] focus:border-[#eae8e3]/[0.35] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                />
               </div>
 
               {/* Custom collections assignment */}
