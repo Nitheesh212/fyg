@@ -1,5 +1,5 @@
-import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Bookmark, Check, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, Bookmark, Check, ChevronDown, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { DiscoverySections } from '../components/DiscoverySections';
@@ -48,6 +48,9 @@ export function TasteMapPage() {
   const [hydratedShelfGames, setHydratedShelfGames] = useState<Record<string, Game>>({});
   const [expanding, setExpanding] = useState(false);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [shelfPickerOpen, setShelfPickerOpen] = useState(false);
+  const [shelfSearch, setShelfSearch] = useState('');
+  const [shelfStatusFilter, setShelfStatusFilter] = useState<'all' | 'playing' | 'played' | 'completed' | 'want_to_play'>('all');
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
@@ -172,6 +175,28 @@ export function TasteMapPage() {
         .filter((g): g is Game => Boolean(g)),
     [localModel, selectedSeeds]
   );
+
+  const filteredPickerGames = useMemo(() => {
+    const q = shelfSearch.trim().toLowerCase();
+    return eligibleShelfGames.filter((game) => {
+      const status = entries[game.id]?.status;
+      if (shelfStatusFilter !== 'all') {
+        if (shelfStatusFilter === 'playing') {
+          if (status !== 'playing' && status !== 'playing_completed') return false;
+        } else if (shelfStatusFilter === 'completed') {
+          if (status !== 'completed' && status !== 'playing_completed') return false;
+        } else if (status !== shelfStatusFilter) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      return (
+        game.title.toLowerCase().includes(q) ||
+        (game.genre ?? '').toLowerCase().includes(q) ||
+        (game.rawgGenreNames ?? []).some((g) => g.toLowerCase().includes(q))
+      );
+    });
+  }, [eligibleShelfGames, entries, shelfSearch, shelfStatusFilter]);
 
   const seedExpansionKey = useMemo(() => {
     if (activeSeedGames.length === 0) return '';
@@ -439,11 +464,11 @@ export function TasteMapPage() {
           </section>
         ) : (
           <>
-            {/* Uncrowded Seed Selector — ONLY the user's Playing / Played / Completed Shelf games */}
+            {/* Compact Seed Selector — shows only active seeds by default; expands full shelf on click */}
             <section className="mt-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase">
-                  From your shelf · Select up to 4 ({selectedSeeds.length} active)
+                  Active seeds · {selectedSeeds.length} / 4 selected
                 </p>
                 <Link
                   to="/shelf"
@@ -452,36 +477,192 @@ export function TasteMapPage() {
                   Manage shelf →
                 </Link>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {eligibleShelfGames.map((game) => {
-                  const isSeed = selectedSeeds.includes(game.id);
+
+              {/* Active seeds row + toggle button */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                {activeSeedGames.map((game) => {
                   const status = entries[game.id]?.status;
                   return (
                     <button
                       key={game.id}
                       type="button"
                       onClick={() => toggleSeed(game.id)}
-                      className={`group flex shrink-0 items-center gap-2.5 rounded-full border py-1 pr-3.5 pl-1 transition-all ${
-                        isSeed
-                          ? 'border-[#eae8e3]/50 bg-[#eae8e3]/10 text-[#eae8e3]'
-                          : 'border-[#eae8e3]/[0.1] text-[#8e8d8a] hover:border-[#eae8e3]/[0.26] hover:text-[#eae8e3]'
-                      }`}
+                      title={
+                        selectedSeeds.length > 1
+                          ? `Remove ${game.title} from active seeds`
+                          : 'At least 1 seed stays active'
+                      }
+                      className="group flex shrink-0 items-center gap-2 rounded-full border border-[#eae8e3]/45 bg-[#eae8e3]/10 py-1 pr-3 pl-1 text-[#eae8e3] transition-colors hover:border-[#eae8e3]/70"
                     >
                       <img
                         src={game.cover}
                         alt=""
+                        decoding="async"
                         className="h-7 w-7 rounded-full object-cover"
                       />
-                      <span className="text-[12px] whitespace-nowrap">{game.title}</span>
+                      <span className="max-w-[160px] truncate text-[12px]">{game.title}</span>
                       {status && (
-                        <span className="font-mono text-[9px] tracking-[0.06em] text-[#787672] uppercase">
+                        <span className="hidden font-mono text-[9px] tracking-[0.06em] text-[#eae8e3]/60 uppercase sm:inline">
                           {SHELF_STATUS_META[status].shortLabel}
                         </span>
+                      )}
+                      {selectedSeeds.length > 1 && (
+                        <X className="h-3 w-3 text-[#eae8e3]/55 transition-colors group-hover:text-[#eae8e3]" strokeWidth={1.8} />
                       )}
                     </button>
                   );
                 })}
+
+                <button
+                  type="button"
+                  aria-expanded={shelfPickerOpen}
+                  onClick={() => setShelfPickerOpen((prev) => !prev)}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[12px] transition-colors ${
+                    shelfPickerOpen
+                      ? 'border-[#eae8e3]/40 bg-[#eae8e3]/[0.08] text-[#eae8e3]'
+                      : 'border-[#eae8e3]/[0.16] text-[#8e8d8a] hover:border-[#eae8e3]/[0.35] hover:text-[#eae8e3]'
+                  }`}
+                >
+                  <span>
+                    {shelfPickerOpen
+                      ? 'Hide full shelf'
+                      : `Choose from shelf (${eligibleShelfGames.length})`}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                      shelfPickerOpen ? 'rotate-180' : ''
+                    }`}
+                    strokeWidth={1.6}
+                  />
+                </button>
               </div>
+
+              {/* Expandable Full Shelf Picker */}
+              <AnimatePresence initial={false}>
+                {shelfPickerOpen && (
+                  <motion.div
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="mt-3.5 border border-[#eae8e3]/[0.1] bg-[#0b0b0e] p-4 sm:p-5"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="relative flex-1 sm:max-w-xs">
+                        <Search
+                          className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787672]"
+                          strokeWidth={1.6}
+                        />
+                        <input
+                          type="text"
+                          value={shelfSearch}
+                          onChange={(e) => setShelfSearch(e.target.value)}
+                          placeholder="Filter your shelf…"
+                          aria-label="Filter your shelf games"
+                          className="w-full border border-[#eae8e3]/[0.12] bg-[#080809] py-2 pr-8 pl-9 text-[12.5px] text-[#eae8e3] placeholder:text-[#565553] focus:border-[#eae8e3]/[0.35] focus:outline-none"
+                        />
+                        {shelfSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setShelfSearch('')}
+                            aria-label="Clear filter"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#787672] hover:text-[#eae8e3]"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        {(
+                          [
+                            { id: 'all', label: 'All' },
+                            { id: 'playing', label: 'Playing' },
+                            { id: 'played', label: 'Played' },
+                            { id: 'completed', label: 'Completed' },
+                            { id: 'want_to_play', label: 'Want to Play' },
+                          ] as const
+                        ).map((tab) => {
+                          const active = shelfStatusFilter === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setShelfStatusFilter(tab.id)}
+                              className={`shrink-0 rounded-full px-3 py-1 font-mono text-[9.5px] tracking-[0.06em] uppercase transition-colors ${
+                                active
+                                  ? 'bg-[#eae8e3] text-[#080809]'
+                                  : 'border border-[#eae8e3]/[0.1] text-[#8e8d8a] hover:border-[#eae8e3]/[0.28] hover:text-[#eae8e3]'
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 max-h-[280px] overflow-y-auto pr-1">
+                      {filteredPickerGames.length === 0 ? (
+                        <p className="py-8 text-center text-[12.5px] text-[#787672]">
+                          No games on your shelf match this filter.
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {filteredPickerGames.map((game) => {
+                            const isSeed = selectedSeeds.includes(game.id);
+                            const status = entries[game.id]?.status;
+                            return (
+                              <button
+                                key={game.id}
+                                type="button"
+                                onClick={() => toggleSeed(game.id)}
+                                className={`group flex shrink-0 items-center gap-2 rounded-full border py-1 pr-3 pl-1 transition-colors ${
+                                  isSeed
+                                    ? 'border-[#eae8e3]/55 bg-[#eae8e3]/12 text-[#eae8e3]'
+                                    : 'border-[#eae8e3]/[0.1] text-[#8e8d8a] hover:border-[#eae8e3]/[0.28] hover:text-[#eae8e3]'
+                                }`}
+                              >
+                                <img
+                                  src={game.cover}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="h-6 w-6 rounded-full object-cover"
+                                />
+                                <span className="max-w-[180px] truncate text-[12px]">
+                                  {game.title}
+                                </span>
+                                {status && (
+                                  <span className="font-mono text-[9px] tracking-[0.06em] text-[#787672] uppercase">
+                                    {SHELF_STATUS_META[status].shortLabel}
+                                  </span>
+                                )}
+                                {isSeed && (
+                                  <Check className="h-3 w-3 shrink-0 text-[#eae8e3]" strokeWidth={2.2} />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-[#eae8e3]/[0.07] pt-3 text-[11.5px]">
+                      <span className="font-mono text-[10px] tracking-[0.1em] text-[#787672] uppercase">
+                        Showing {filteredPickerGames.length} of {eligibleShelfGames.length} · Select up to 4
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShelfPickerOpen(false)}
+                        className="rounded-full bg-[#eae8e3] px-4 py-1 text-[11.5px] font-medium text-[#080809] transition-colors hover:bg-white"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </section>
 
             {/* Interactive Graph Canvas + Connection Dossier */}
