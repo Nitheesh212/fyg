@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Bookmark, Check, ChevronDown, Search, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Bookmark, Check, ChevronDown, Search, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { DiscoverySections } from '../components/DiscoverySections';
@@ -35,18 +35,11 @@ export function TasteMapPage() {
     toggleSave,
     entries,
     libraryLoading,
-    onboardingDismissed,
-    seedGameIds,
   } = useLibrary();
   const { games, getGameById, fetchGameDetail, source, expandTastePoolForSeeds } =
     useCatalogue();
 
-  const [showOnboarding, setShowOnboarding] = useState(
-    !onboardingDismissed && seedGameIds.length < 3 && Object.keys(entries).length === 0
-  );
-
   const [hydratedShelfGames, setHydratedShelfGames] = useState<Record<string, Game>>({});
-  const [expanding, setExpanding] = useState(false);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [shelfPickerOpen, setShelfPickerOpen] = useState(false);
   const [shelfSearch, setShelfSearch] = useState('');
@@ -213,16 +206,7 @@ export function TasteMapPage() {
     if (source !== 'rawg' || !seedExpansionKey) return;
     if (autoExpandedKeysRef.current.has(seedExpansionKey)) return;
     autoExpandedKeysRef.current.add(seedExpansionKey);
-
-    let cancelled = false;
-    setExpanding(true);
-    expandTastePoolForSeeds(activeSeedGames, { deep: false }).finally(() => {
-      if (!cancelled) setExpanding(false);
-    });
-
-    return () => {
-      cancelled = true;
-    };
+    void expandTastePoolForSeeds(activeSeedGames, { deep: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedExpansionKey, source]);
 
@@ -377,50 +361,17 @@ export function TasteMapPage() {
     <main className="min-h-screen pt-24 pb-28">
       <div className="mx-auto max-w-[1440px] px-6 md:px-10">
         {/* Header */}
-        <header className="flex flex-col justify-between gap-6 border-b border-[#eae8e3]/[0.08] pb-8 md:flex-row md:items-end">
-          <div>
-            <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#787672] uppercase">
-              Taste Map &amp; Discovery
-            </p>
-            <h1 className="mt-2 font-serif text-[clamp(2.5rem,4.8vw,3.9rem)] leading-[0.98] tracking-[-0.025em] text-[#eae8e3]">
-              Follow the threads
-            </h1>
-            <p className="mt-3 max-w-xl text-[13.5px] leading-relaxed text-[#8e8d8a]">
-              An interactive map built from your shelf, paired with curated
-              recommendations, genres, and fresh archive cuts below.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowOnboarding((prev) => !prev)}
-              className="rounded-full border border-[#eae8e3]/[0.14] px-4 py-2 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.34]"
-            >
-              {showOnboarding ? 'Hide Taste Picker' : 'Tune Taste'}
-            </button>
-            {source === 'rawg' && eligibleShelfGames.length > 0 && (
-              <button
-                type="button"
-                disabled={expanding}
-                onClick={async () => {
-                  setExpanding(true);
-                  try {
-                    const seeds = selectedSeeds
-                      .map((id) => localModel.gamesById.get(id))
-                      .filter((g): g is Game => Boolean(g));
-                    await expandTastePoolForSeeds(seeds, { deep: true });
-                  } finally {
-                    setExpanding(false);
-                  }
-                }}
-                className="inline-flex items-center gap-2 rounded-full bg-[#eae8e3] px-5 py-2 text-[12px] font-medium text-[#080809] transition-colors hover:bg-white disabled:opacity-50"
-              >
-                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.6} />
-                <span>{expanding ? 'Finding matches…' : 'Discover deeper'}</span>
-              </button>
-            )}
-          </div>
+        <header className="border-b border-[#eae8e3]/[0.08] pb-8">
+          <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#787672] uppercase">
+            Taste Map &amp; Discovery
+          </p>
+          <h1 className="mt-2 font-serif text-[clamp(2.5rem,4.8vw,3.9rem)] leading-[0.98] tracking-[-0.025em] text-[#eae8e3]">
+            Follow the threads
+          </h1>
+          <p className="mt-3 max-w-xl text-[13.5px] leading-relaxed text-[#8e8d8a]">
+            An interactive map built from your shelf, paired with curated
+            recommendations, genres, and fresh archive cuts below.
+          </p>
         </header>
 
         {/* Calm Loading / Empty State when user hasn't added Played / Playing / Completed games yet */}
@@ -453,13 +404,6 @@ export function TasteMapPage() {
               >
                 Explore Archive
               </Link>
-              <button
-                type="button"
-                onClick={() => setShowOnboarding(true)}
-                className="rounded-full border border-[#eae8e3]/[0.16] px-5 py-2.5 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.38]"
-              >
-                Tune Taste
-              </button>
             </div>
           </section>
         ) : (
@@ -923,8 +867,8 @@ export function TasteMapPage() {
                   </>
                 ) : (
                   <p className="text-[13px] text-[#8e8d8a]">
-                    Try clicking “Discover deeper” to pull fresh matches for your
-                    played games.
+                    Try choosing different games from your shelf above to explore
+                    fresh connections.
                   </p>
                 )}
               </aside>
@@ -933,10 +877,7 @@ export function TasteMapPage() {
         )}
 
         {/* Unified Discovery Sections below the interactive Taste Map */}
-        <DiscoverySections
-          showOnboarding={showOnboarding}
-          onToggleOnboarding={setShowOnboarding}
-        />
+        <DiscoverySections />
       </div>
     </main>
   );

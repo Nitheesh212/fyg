@@ -1,5 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Shuffle } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Shuffle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CoverCard } from './CoverCard';
@@ -9,27 +9,13 @@ import { ALL_GENRE_TABS } from '../data/curation';
 import { getRecommendationsForSeeds } from '../lib/tasteEngine';
 import { GameGenre } from '../types/game';
 
-interface DiscoverySectionsProps {
-  showOnboarding: boolean;
-  onToggleOnboarding: (open: boolean) => void;
-}
-
 /**
  * Curated & dynamic discovery rails rendered beneath the interactive Taste Map
  * so Taste Map + Discover live seamlessly in one cohesive destination.
  */
-export function DiscoverySections({
-  showOnboarding,
-  onToggleOnboarding,
-}: DiscoverySectionsProps) {
+export function DiscoverySections() {
   const navigate = useNavigate();
-  const {
-    entries,
-    savedIds,
-    seedGameIds,
-    toggleSeedGame,
-    dismissOnboarding,
-  } = useLibrary();
+  const { entries, savedIds, seedGameIds } = useLibrary();
   const {
     games,
     hiddenGems,
@@ -136,110 +122,21 @@ export function DiscoverySections({
 
   return (
     <div className="mt-16 border-t border-[#eae8e3]/[0.08]">
-      {/* Onboarding Taste Seed Picker */}
-      <AnimatePresence>
-        {showOnboarding && (
-          <motion.section
-            aria-label="Choose games to tune recommendations"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-b border-[#eae8e3]/[0.08]"
-          >
-            <div className="py-12">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="font-mono text-[10px] tracking-[0.16em] text-[#787672] uppercase">
-                    Taste Picker · {seedGameIds.length} / 10 Selected
-                  </p>
-                  <h2 className="mt-1.5 font-serif text-[28px] text-[#eae8e3]">
-                    Select games that stayed with you
-                  </h2>
-                  <p className="mt-1 text-[12.5px] text-[#8e8d8a]">
-                    Their real genres, tags, and moods shape your discovery picks below.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    dismissOnboarding();
-                    onToggleOnboarding(false);
-                  }}
-                  className="rounded-full bg-[#eae8e3] px-5 py-2 text-[12px] font-medium text-[#080809] transition-colors hover:bg-white"
-                >
-                  Done
-                </button>
-              </div>
-
-              <div className="mt-7 grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6">
-                {games.slice(0, 24).map((game) => {
-                  const selected = seedGameIds.includes(game.id);
-                  return (
-                    <button
-                      key={game.id}
-                      type="button"
-                      onClick={() => toggleSeedGame(game.id)}
-                      className="group relative text-left focus-visible:outline-none"
-                    >
-                      <div
-                        className={`relative aspect-square w-full overflow-hidden bg-[#111114] transition-all duration-300 ${
-                          selected
-                            ? 'scale-[0.97] opacity-100 shadow-[0_18px_36px_-12px_rgba(0,0,0,0.95)]'
-                            : 'opacity-55 hover:opacity-90'
-                        }`}
-                      >
-                        <img
-                          src={game.cover}
-                          alt={game.title}
-                          className="h-full w-full object-cover"
-                        />
-                        {selected && (
-                          <div className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#eae8e3] text-[#080809] shadow">
-                            <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-                          </div>
-                        )}
-                      </div>
-                      <p
-                        className={`mt-2 truncate text-[12px] ${
-                          selected ? 'text-[#eae8e3]' : 'text-[#8e8d8a]'
-                        }`}
-                      >
-                        {game.title}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </motion.section>
-        )}
-      </AnimatePresence>
-
       {/* Personalised Picks */}
       <section className="py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-[10px] tracking-[0.18em] text-[#787672] uppercase">
-              For You · Based on {activeSeeds.length}{' '}
-              {activeSeeds.length === 1 ? 'Seed' : 'Seeds'}
-            </p>
-            <h2 className="mt-1.5 font-serif text-[clamp(1.9rem,3vw,2.6rem)] leading-tight text-[#eae8e3]">
-              Personalised picks
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => onToggleOnboarding(!showOnboarding)}
-            className="text-[12px] text-[#8e8d8a] transition-colors hover:text-[#eae8e3]"
-          >
-            {showOnboarding ? 'Hide Taste Picker' : 'Tune Taste →'}
-          </button>
+        <div>
+          <p className="font-mono text-[10px] tracking-[0.18em] text-[#787672] uppercase">
+            For You · Based on {activeSeeds.length}{' '}
+            {activeSeeds.length === 1 ? 'Seed' : 'Seeds'}
+          </p>
+          <h2 className="mt-1.5 font-serif text-[clamp(1.9rem,3vw,2.6rem)] leading-tight text-[#eae8e3]">
+            Personalised picks
+          </h2>
         </div>
 
         {personalised.length === 0 ? (
           <p className="mt-8 text-[13.5px] text-[#8e8d8a]">
-            Select a few titles with “Tune Taste” to generate personalised recommendations.
+            Add a few games to your shelf above to generate personalised recommendations.
           </p>
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
