@@ -48,18 +48,31 @@ export function Navbar({ wishlistCount, onOpenSearch, onOpenShelf, onPrefetchRou
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 md:gap-6 md:px-8 lg:px-10 min-[1140px]:grid min-[1140px]:grid-cols-[1fr_auto_1fr]">
-        {/* Wordmark */}
+        {/* Brand mark — compact find / your / game sleeve box with peeking optical disc */}
         <Link
           to="/"
-          className="group flex shrink-0 items-baseline gap-2.5 justify-self-start focus-visible:outline-none"
-          aria-label="fyg. Home"
+          className="group relative mr-5 flex shrink-0 items-center justify-self-start focus-visible:outline-none"
+          aria-label="Find Your Game — Home"
         >
-          <span className="font-serif text-[28px] leading-none tracking-[-0.03em] text-[#eae8e3] transition-opacity duration-300 group-hover:opacity-75">
-            fyg<span className="italic text-[#eae8e3]/55">.</span>
-          </span>
-          <span className="hidden font-mono text-[10px] tracking-[0.18em] text-[#8e8d8a] uppercase min-[1140px]:inline">
-            Archive
-          </span>
+          <svg
+            aria-hidden="true"
+            width="38"
+            height="38"
+            viewBox="0 0 48 48"
+            fill="none"
+            className="pointer-events-none absolute -right-4 top-1/2 -translate-y-1/2 text-[#eae8e3]/60 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5"
+          >
+            <circle cx="24" cy="24" r="21" stroke="currentColor" strokeWidth="1.2" fill="#0d0d10" />
+            <circle cx="24" cy="24" r="14" stroke="currentColor" strokeOpacity="0.2" strokeWidth="0.85" />
+            <circle cx="24" cy="24" r="5" fill="#080809" stroke="currentColor" strokeOpacity="0.55" strokeWidth="0.95" />
+          </svg>
+          <div className="relative z-10 flex h-[44px] w-[44px] flex-col justify-center border border-[#eae8e3]/35 bg-[#0b0b0e] px-1.5 transition-colors duration-300 group-hover:border-[#eae8e3]/60">
+            <span className="flex flex-col font-serif text-[12.5px] leading-[0.88] tracking-[-0.02em] text-[#eae8e3]">
+              <span>find</span>
+              <span>your</span>
+              <span>game</span>
+            </span>
+          </div>
         </Link>
 
         {/* Primary Navigation — left-oriented when space is tight, centered when spacious */}
