@@ -91,17 +91,11 @@ export function HomePage({ isModalOpen }: HomePageProps) {
 
   const activeFeaturedGame = featuredGames[safeIndex];
   const heroKicker = useMemo(() => {
-    if (!activeFeaturedGame || featuredSource === 'sample') return undefined;
+    if (!activeFeaturedGame || featuredSource !== 'community') return undefined;
+    const logCount = featuredLogCounts[activeFeaturedGame.id];
+    if (!logCount) return undefined;
     const rank = String(safeIndex + 1).padStart(2, '0');
-    if (featuredSource === 'community') {
-      const logCount = featuredLogCounts[activeFeaturedGame.id];
-      return logCount
-        ? `Most Logged · #${rank} · ${logCount} ${logCount === 1 ? 'shelf' : 'shelves'}`
-        : `Most Logged · #${rank}`;
-    }
-    return activeFeaturedGame.addedCount
-      ? `Most Added · #${rank} · ${activeFeaturedGame.addedCount.toLocaleString()} players`
-      : `Most Added · #${rank}`;
+    return `Most Logged · #${rank} · ${logCount} ${logCount === 1 ? 'shelf' : 'shelves'}`;
   }, [activeFeaturedGame, featuredLogCounts, featuredSource, safeIndex]);
 
   return (

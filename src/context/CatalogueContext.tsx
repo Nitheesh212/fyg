@@ -508,8 +508,8 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
     [getGamesForGenre, source]
   );
 
-  // Hero carousel showcases the most logged games (real FYG community RPC counts,
-  // falling back to real global RAWG addedCount when fewer than 5 FYG titles are logged)
+  // Hero carousel showcases FYG's own most-logged games first (real Supabase RPC counts),
+  // filling any remaining slots up to 9 with curated flagship covers (never fake or RAWG player counts)
   const featuredMeta = useMemo(() => {
     if (source !== 'rawg' || games.length === 0) {
       return {
@@ -519,43 +519,41 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    if (communityTop.length > 0) {
-      const byId = new Map<string, Game>();
-      for (const g of games) byId.set(g.id, g);
-      for (const g of Object.values(detailCache)) {
-        if (!byId.has(g.id)) byId.set(g.id, g);
-      }
-
-      const counts: Record<string, number> = {};
-      const matched: Game[] = [];
-      for (const row of communityTop) {
-        const game = byId.get(row.game_slug);
-        if (!game || !game.cover || game.isUpcoming) continue;
-        counts[game.id] = row.log_count;
-        matched.push(game);
-        if (matched.length >= 9) break;
-      }
-
-      if (matched.length >= 5) {
-        return {
-          items: matched,
-          origin: 'community' as const,
-          counts,
-        };
-      }
+    const byId = new Map<string, Game>();
+    for (const g of games) byId.set(g.id, g);
+    for (const g of Object.values(detailCache)) {
+      if (!byId.has(g.id)) byId.set(g.id, g);
     }
 
-    // Global fallback: sort non-upcoming real games by actual library addedCount
-    const globalRanked = games
-      .filter((g) => !g.isUpcoming && Boolean(g.cover) && (g.addedCount ?? 0) > 0)
-      .sort((a, b) => (b.addedCount ?? 0) - (a.addedCount ?? 0))
-      .slice(0, 9);
+    const counts: Record<string, number> = {};
+    const seen = new Set<string>();
+    const communityMatched: Game[] = [];
 
-    if (globalRanked.length >= 5) {
+    for (const row of communityTop) {
+      const game = byId.get(row.game_slug);
+      if (!game || !game.cover || game.isUpcoming || seen.has(game.id)) continue;
+      seen.add(game.id);
+      counts[game.id] = row.log_count;
+      communityMatched.push(game);
+      if (communityMatched.length >= 9) break;
+    }
+
+    if (communityMatched.length > 0) {
+      const fillerPool = [
+        ...HERO_FEATURED_SLUGS.map((slug) => byId.get(slug)).filter((g): g is Game => Boolean(g)),
+        ...flagshipGames,
+      ];
+      for (const candidate of fillerPool) {
+        if (communityMatched.length >= 9) break;
+        if (!candidate.cover || candidate.isUpcoming || seen.has(candidate.id)) continue;
+        seen.add(candidate.id);
+        communityMatched.push(candidate);
+      }
+
       return {
-        items: globalRanked,
-        origin: 'global' as const,
-        counts: {} as Record<string, number>,
+        items: communityMatched,
+        origin: 'community' as const,
+        counts,
       };
     }
 
@@ -799,6 +797,18 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
     },
     [flagshipGames, games, source]
   );
+
+  // Hydrate any top FYG-logged slugs missing from the initial catalogue cache
+  useEffect(() => {
+    if (source !== 'rawg' || communityTop.length === 0) return;
+    const loadedIds = new Set(games.map((g) => g.id));
+    for (const row of communityTop.slice(0, 9)) {
+      if (!loadedIds.has(row.game_slug) && !detailCacheRef.current[row.game_slug]) {
+        void fetchGameDetail(row.game_slug);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [communityTop, source]);
 
   const searchRemote = useCallback(
     async (query: string): Promise<Game[]> => {
