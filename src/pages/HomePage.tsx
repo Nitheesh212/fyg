@@ -5,6 +5,8 @@ import { DenseCollectionShelf } from '../components/DenseCollectionShelf';
 import { ExperienceRail } from '../components/ExperienceRail';
 import { FeaturedCarousel } from '../components/FeaturedCarousel';
 import { HiddenGemsSection } from '../components/HiddenGemsSection';
+import { HomeUtilityStrip } from '../components/HomeUtilityStrip';
+import { HowItWorksSection } from '../components/HowItWorksSection';
 import { useCatalogue } from '../context/CatalogueContext';
 import { useLibrary } from '../context/LibraryContext';
 import { EXPERIENCE_COLLECTIONS } from '../data/curation';
@@ -19,7 +21,15 @@ interface HomePageProps {
 export function HomePage({ isModalOpen }: HomePageProps) {
   const navigate = useNavigate();
   const { savedIds, toggleSave } = useLibrary();
-  const { games, featuredGames, getCollectionGames, isLoading, source } = useCatalogue();
+  const {
+    games,
+    featuredGames,
+    featuredSource,
+    featuredLogCounts,
+    getCollectionGames,
+    isLoading,
+    source,
+  } = useCatalogue();
 
   const [activeCarouselIndex, setActiveCarouselIndex] = useState<number>(() => {
     try {
@@ -79,6 +89,21 @@ export function HomePage({ isModalOpen }: HomePageProps) {
     );
   }
 
+  const activeFeaturedGame = featuredGames[safeIndex];
+  const heroKicker = useMemo(() => {
+    if (!activeFeaturedGame || featuredSource === 'sample') return undefined;
+    const rank = String(safeIndex + 1).padStart(2, '0');
+    if (featuredSource === 'community') {
+      const logCount = featuredLogCounts[activeFeaturedGame.id];
+      return logCount
+        ? `Most Logged · #${rank} · ${logCount} ${logCount === 1 ? 'shelf' : 'shelves'}`
+        : `Most Logged · #${rank}`;
+    }
+    return activeFeaturedGame.addedCount
+      ? `Most Added · #${rank} · ${activeFeaturedGame.addedCount.toLocaleString()} players`
+      : `Most Added · #${rank}`;
+  }, [activeFeaturedGame, featuredLogCounts, featuredSource, safeIndex]);
+
   return (
     <main>
       <FeaturedCarousel
@@ -89,7 +114,10 @@ export function HomePage({ isModalOpen }: HomePageProps) {
         savedIds={savedIds}
         onToggleSave={toggleSave}
         isModalOpen={isModalOpen}
+        kickerLabel={heroKicker}
       />
+
+      <HomeUtilityStrip />
 
       <DenseCollectionShelf
         games={games}
@@ -123,6 +151,8 @@ export function HomePage({ isModalOpen }: HomePageProps) {
         onSelectGame={handleSelectGame}
         showMetric="release"
       />
+
+      <HowItWorksSection />
     </main>
   );
 }

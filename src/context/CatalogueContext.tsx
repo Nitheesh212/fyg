@@ -25,6 +25,7 @@ import {
   RawgGameDetail,
   RawgGameListItem,
 } from '../lib/rawgAdapter';
+import { supabase } from '../lib/supabase';
 import {
   buildTfIdfModel,
   getRealGenreSlugs,
@@ -65,6 +66,8 @@ interface CatalogueContextValue {
   games: Game[];
   dynamicCount: number;
   featuredGames: Game[];
+  featuredSource: 'community' | 'global' | 'sample';
+  featuredLogCounts: Record<string, number>;
   hiddenGems: Game[];
   trendingGames: Game[];
   upcomingGames: Game[];
@@ -204,9 +207,35 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(() => !initialCache);
   const [error, setError] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
+  const [communityTop, setCommunityTop] = useState<Array<{ game_slug: string; log_count: number }>>([]);
   const detailCacheRef = useRef<Record<string, Game>>(detailCache);
   const inFlightDetailRef = useRef<Set<string>>(new Set());
   detailCacheRef.current = detailCache;
+
+  // Fetch anonymous aggregate most-logged counts from Supabase when RPC 0004 is installed
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    supabase
+      .rpc('get_most_logged_games', { max_results: 15 })
+      .then(({ data, error: rpcError }) => {
+        if (cancelled || rpcError || !Array.isArray(data)) return;
+        const parsed = data
+          .filter(
+            (row): row is { game_slug: string; log_count: number | string } =>
+              Boolean(row && typeof row.game_slug === 'string')
+          )
+          .map((row) => ({
+            game_slug: row.game_slug,
+            log_count: Number(row.log_count) || 0,
+          }))
+          .filter((row) => row.log_count > 0);
+        setCommunityTop(parsed);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -479,16 +508,70 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
     [getGamesForGenre, source]
   );
 
-  // Hero carousel strictly showcases flagship prestige titles in curated editorial order
-  const featuredGames = useMemo(() => {
-    if (source !== 'rawg' || flagshipGames.length === 0) {
-      return SAMPLE_GAMES.filter((g) => g.featured);
+  // Hero carousel showcases the most logged games (real FYG community RPC counts,
+  // falling back to real global RAWG addedCount when fewer than 5 FYG titles are logged)
+  const featuredMeta = useMemo(() => {
+    if (source !== 'rawg' || games.length === 0) {
+      return {
+        items: SAMPLE_GAMES.filter((g) => g.featured),
+        origin: 'sample' as const,
+        counts: {} as Record<string, number>,
+      };
     }
+
+    if (communityTop.length > 0) {
+      const byId = new Map<string, Game>();
+      for (const g of games) byId.set(g.id, g);
+      for (const g of Object.values(detailCache)) {
+        if (!byId.has(g.id)) byId.set(g.id, g);
+      }
+
+      const counts: Record<string, number> = {};
+      const matched: Game[] = [];
+      for (const row of communityTop) {
+        const game = byId.get(row.game_slug);
+        if (!game || !game.cover || game.isUpcoming) continue;
+        counts[game.id] = row.log_count;
+        matched.push(game);
+        if (matched.length >= 9) break;
+      }
+
+      if (matched.length >= 5) {
+        return {
+          items: matched,
+          origin: 'community' as const,
+          counts,
+        };
+      }
+    }
+
+    // Global fallback: sort non-upcoming real games by actual library addedCount
+    const globalRanked = games
+      .filter((g) => !g.isUpcoming && Boolean(g.cover) && (g.addedCount ?? 0) > 0)
+      .sort((a, b) => (b.addedCount ?? 0) - (a.addedCount ?? 0))
+      .slice(0, 9);
+
+    if (globalRanked.length >= 5) {
+      return {
+        items: globalRanked,
+        origin: 'global' as const,
+        counts: {} as Record<string, number>,
+      };
+    }
+
     const ordered = HERO_FEATURED_SLUGS.map((slug) =>
       flagshipGames.find((g) => g.id === slug)
     ).filter((g): g is Game => Boolean(g));
-    return ordered.length >= 5 ? ordered : flagshipGames.slice(0, 9);
-  }, [flagshipGames, source]);
+    return {
+      items: ordered.length >= 5 ? ordered : flagshipGames.slice(0, 9),
+      origin: 'global' as const,
+      counts: {} as Record<string, number>,
+    };
+  }, [communityTop, detailCache, flagshipGames, games, source]);
+
+  const featuredGames = featuredMeta.items;
+  const featuredSource = featuredMeta.origin;
+  const featuredLogCounts = featuredMeta.counts;
 
   const upcomingGames = useMemo(
     () => (source === 'rawg' ? upcomingRail : []),
@@ -1009,6 +1092,8 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       games,
       dynamicCount: dynamicPool.length,
       featuredGames,
+      featuredSource,
+      featuredLogCounts,
       hiddenGems,
       trendingGames,
       upcomingGames,
@@ -1036,6 +1121,8 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       games,
       dynamicPool.length,
       featuredGames,
+      featuredSource,
+      featuredLogCounts,
       hiddenGems,
       trendingGames,
       upcomingGames,

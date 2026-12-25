@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Game } from '../types/game';
@@ -11,6 +11,7 @@ interface FeaturedCarouselProps {
   savedIds: Set<string>;
   onToggleSave: (gameId: string) => void;
   isModalOpen: boolean;
+  kickerLabel?: string;
 }
 
 /**
@@ -26,6 +27,7 @@ export function FeaturedCarousel({
   savedIds,
   onToggleSave,
   isModalOpen,
+  kickerLabel,
 }: FeaturedCarouselProps) {
   const prefersReducedMotion = useReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -341,16 +343,19 @@ export function FeaturedCarousel({
 
       {/* Editorial Caption & Index Scrubber beneath the selected cover */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center px-6 text-center md:px-10">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeGame.id}
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-            className="flex max-w-xl flex-col items-center"
-          >
-            <h1 className="font-serif text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[0.98] tracking-[-0.02em] text-[#eae8e3]">
+        <motion.div
+          key={activeGame.id}
+          initial={prefersReducedMotion ? { opacity: 0.7 } : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="flex max-w-xl flex-col items-center"
+        >
+          {kickerLabel && (
+            <span className="mb-3 inline-flex items-center rounded-full border border-[#eae8e3]/[0.14] bg-[#eae8e3]/[0.04] px-3 py-0.5 font-mono text-[10px] tracking-[0.14em] text-[#eae8e3]/75 uppercase">
+              {kickerLabel}
+            </span>
+          )}
+          <h1 className="font-serif text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[0.98] tracking-[-0.02em] text-[#eae8e3]">
               {activeGame.title}
             </h1>
             <p className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12.5px] tracking-[0.02em] text-[#8e8d8a]">
@@ -402,7 +407,6 @@ export function FeaturedCarousel({
               </button>
             </div>
           </motion.div>
-        </AnimatePresence>
 
         {/* Physical divider-tab style index ruler */}
         <div
