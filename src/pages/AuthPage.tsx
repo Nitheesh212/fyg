@@ -2,24 +2,41 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthForm } from '../components/AuthForm';
-import { useAuth } from '../context/AuthContext';
+import { AuthMode, useAuth } from '../context/AuthContext';
 
 export function AuthPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, isLoading } = useAuth();
-  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const { user, isLoading, isPasswordRecovery } = useAuth();
+
+  const paramMode = searchParams.get('mode');
+  const initialMode: AuthMode =
+    isPasswordRecovery || paramMode === 'reset'
+      ? 'reset'
+      : paramMode === 'forgot'
+        ? 'forgot'
+        : paramMode === 'register'
+          ? 'register'
+          : 'login';
+
+  const [mode, setMode] = useState<AuthMode>(initialMode);
 
   useEffect(() => {
-    if (!isLoading && user) {
+    if (isPasswordRecovery || paramMode === 'reset') {
+      setMode('reset');
+    }
+  }, [isPasswordRecovery, paramMode]);
+
+  useEffect(() => {
+    // Never redirect away during password recovery so the user can finish setting a new password
+    if (!isLoading && user && !isPasswordRecovery && mode !== 'reset') {
       navigate('/profile', { replace: true });
     }
-  }, [isLoading, navigate, user]);
+  }, [isLoading, isPasswordRecovery, mode, navigate, user]);
 
-  const handleModeChange = (next: 'login' | 'register') => {
+  const handleModeChange = (next: AuthMode) => {
     setMode(next);
-    setSearchParams(next === 'register' ? { mode: 'register' } : {}, { replace: true });
+    setSearchParams(next === 'login' ? {} : { mode: next }, { replace: true });
   };
 
   return (

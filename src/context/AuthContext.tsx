@@ -21,9 +21,11 @@ export interface UserProfile {
   updated_at: string;
 }
 
+export type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
+
 export interface AuthPromptState {
   isOpen: boolean;
-  mode: 'login' | 'register';
+  mode: AuthMode;
   reason: string | null;
 }
 
@@ -38,10 +40,11 @@ interface AuthContextValue {
   profile: UserProfile | null;
   isLoading: boolean;
   isConfigured: boolean;
+  isPasswordRecovery: boolean;
   authPrompt: AuthPromptState;
-  openAuthModal: (mode?: 'login' | 'register', reason?: string) => void;
+  openAuthModal: (mode?: AuthMode, reason?: string) => void;
   closeAuthModal: () => void;
-  setAuthModalMode: (mode: 'login' | 'register') => void;
+  setAuthModalMode: (mode: AuthMode) => void;
   /**
    * Returns true if authenticated; otherwise opens the FYG sign-in prompt
    * with a concise reason and returns false.
@@ -54,6 +57,8 @@ interface AuthContextValue {
     username: string;
     displayName?: string;
   }) => Promise<AuthResult>;
+  requestPasswordReset: (email: string) => Promise<AuthResult>;
+  updatePassword: (newPassword: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   updateProfile: (patch: {
@@ -86,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(isSupabaseConfigured);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [authPrompt, setAuthPrompt] = useState<AuthPromptState>({
     isOpen: false,
     mode: 'login',
@@ -133,8 +139,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false);
+      }
       const uid = nextSession?.user?.id ?? null;
       activeUidRef.current = uid;
       setSession(nextSession);
@@ -163,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfile]);
 
-  const openAuthModal = useCallback((mode: 'login' | 'register' = 'login', reason?: string) => {
+  const openAuthModal = useCallback((mode: AuthMode = 'login', reason?: string) => {
     setAuthPrompt({ isOpen: true, mode, reason: reason ?? null });
   }, []);
 
@@ -171,7 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthPrompt((prev) => ({ ...prev, isOpen: false, reason: null }));
   }, []);
 
-  const setAuthModalMode = useCallback((mode: 'login' | 'register') => {
+  const setAuthModalMode = useCallback((mode: AuthMode) => {
     setAuthPrompt((prev) => ({ ...prev, mode }));
   }, []);
 
@@ -248,10 +259,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [closeAuthModal]
   );
 
+  const requestPasswordReset = useCallback(async (email: string): Promise<AuthResult> => {
+    if (!supabase) {
+      return {
+        error:
+          'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local.',
+      };
+    }
+    const cleanEmail = email.trim();
+    if (!cleanEmail) return { error: 'Enter your email address first.' };
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${window.location.origin}/auth?mode=reset`,
+    });
+    if (error) return { error: error.message };
+    return { error: null };
+  }, []);
+
+  const updatePassword = useCallback(
+    async (newPassword: string): Promise<AuthResult> => {
+      if (!supabase) {
+        return {
+          error:
+            'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local.',
+        };
+      }
+      if (newPassword.length < 6) {
+        return { error: 'Password must be at least 6 characters.' };
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) return { error: error.message };
+      setIsPasswordRecovery(false);
+      closeAuthModal();
+      return { error: null };
+    },
+    [closeAuthModal]
+  );
+
   const signOut = useCallback(async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
     setProfile(null);
+    setIsPasswordRecovery(false);
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -338,6 +386,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       isLoading,
       isConfigured: isSupabaseConfigured,
+      isPasswordRecovery,
       authPrompt,
       openAuthModal,
       closeAuthModal,
@@ -345,6 +394,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requireAuth,
       signIn,
       signUp,
+      requestPasswordReset,
+      updatePassword,
       signOut,
       refreshProfile,
       updateProfile,
@@ -355,6 +406,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       profile,
       isLoading,
+      isPasswordRecovery,
       authPrompt,
       openAuthModal,
       closeAuthModal,
@@ -362,6 +414,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requireAuth,
       signIn,
       signUp,
+      requestPasswordReset,
+      updatePassword,
       signOut,
       refreshProfile,
       updateProfile,
