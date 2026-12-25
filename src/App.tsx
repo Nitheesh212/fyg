@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { CatalogueProvider, useCatalogue } from './context/CatalogueContext';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { HomePage } from './pages/HomePage';
+import { trackPageVisit } from './lib/visitTracker';
 import { Game } from './types/game';
 
 const loadCollections = () => import('./pages/CollectionsPage');
@@ -20,6 +21,7 @@ const loadPersonalShelf = () => import('./pages/PersonalShelfPage');
 const loadTasteMap = () => import('./pages/TasteMapPage');
 const loadAuth = () => import('./pages/AuthPage');
 const loadProfile = () => import('./pages/ProfilePage');
+const loadAdminDashboard = () => import('./pages/AdminDashboardPage');
 
 const CollectionsPage = lazy(() =>
   loadCollections().then((m) => ({ default: m.CollectionsPage }))
@@ -41,6 +43,9 @@ const AuthPage = lazy(() =>
 );
 const ProfilePage = lazy(() =>
   loadProfile().then((m) => ({ default: m.ProfilePage }))
+);
+const AdminDashboardPage = lazy(() =>
+  loadAdminDashboard().then((m) => ({ default: m.AdminDashboardPage }))
 );
 
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
@@ -110,6 +115,8 @@ function AppShell() {
   // Scroll to top instantly when navigating between distinct pages, while letting
   // /collections restore its own position when returning from /games/:slug.
   useEffect(() => {
+    trackPageVisit(location.pathname);
+
     const prev = prevPathRef.current;
     prevPathRef.current = location.pathname;
     if (prev === location.pathname) return;
@@ -173,6 +180,7 @@ function AppShell() {
           <Route path="/shelf" element={<PersonalShelfPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/games/:slug" element={<GameDetailPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

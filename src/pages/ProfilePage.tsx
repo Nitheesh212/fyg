@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Camera, Check, Loader2, LogOut } from 'lucide-react';
+import { ArrowUpRight, BarChart3, Camera, Check, Loader2, LogOut } from 'lucide-react';
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 
 export function ProfilePage() {
   const navigate = useNavigate();
@@ -25,6 +26,27 @@ export function ProfilePage() {
   const [uploading, setUploading] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!supabase || !user) {
+      setIsAdmin(false);
+      return;
+    }
+    let cancelled = false;
+    void Promise.resolve(supabase.rpc('is_admin'))
+      .then(({ data, error: rpcError }) => {
+        if (!cancelled && !rpcError) {
+          setIsAdmin(Boolean(data));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIsAdmin(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (profile) {
@@ -146,17 +168,29 @@ export function ProfilePage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={async () => {
-              await signOut();
-              navigate('/');
-            }}
-            className="inline-flex items-center gap-2 rounded-full border border-[#eae8e3]/[0.14] px-4 py-2 text-[12px] text-[#8e8d8a] transition-colors hover:border-[#eae8e3]/[0.35] hover:text-[#eae8e3]"
-          >
-            <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
-            <span>Sign out</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className="inline-flex items-center gap-2 rounded-full border border-[#eae8e3]/[0.2] bg-[#eae8e3]/[0.06] px-4 py-2 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.4]"
+              >
+                <BarChart3 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>Analytics</span>
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut();
+                navigate('/');
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-[#eae8e3]/[0.14] px-4 py-2 text-[12px] text-[#8e8d8a] transition-colors hover:border-[#eae8e3]/[0.35] hover:text-[#eae8e3]"
+            >
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>Sign out</span>
+            </button>
+          </div>
         </header>
 
         {/* Avatar & Editor Form */}
