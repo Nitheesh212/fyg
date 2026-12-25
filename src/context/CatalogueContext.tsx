@@ -92,6 +92,7 @@ interface CatalogueContextValue {
     options?: { deep?: boolean }
   ) => Promise<number>;
   loadMoreGames: () => Promise<void>;
+  refreshMostLogged: () => Promise<void>;
   reloadCatalogue: () => void;
 }
 
@@ -213,29 +214,49 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
   detailCacheRef.current = detailCache;
 
   // Fetch anonymous aggregate most-logged counts from Supabase when RPC 0004 is installed
-  useEffect(() => {
+  const mostLoggedTimerRef = useRef<number | null>(null);
+  const refreshMostLogged = useCallback(async () => {
     if (!supabase) return;
-    let cancelled = false;
-    supabase
-      .rpc('get_most_logged_games', { max_results: 15 })
-      .then(({ data, error: rpcError }) => {
-        if (cancelled || rpcError || !Array.isArray(data)) return;
-        const parsed = data
-          .filter(
-            (row): row is { game_slug: string; log_count: number | string } =>
-              Boolean(row && typeof row.game_slug === 'string')
-          )
-          .map((row) => ({
-            game_slug: row.game_slug,
-            log_count: Number(row.log_count) || 0,
-          }))
-          .filter((row) => row.log_count > 0);
-        setCommunityTop(parsed);
+    try {
+      const { data, error: rpcError } = await supabase.rpc('get_most_logged_games', {
+        max_results: 15,
       });
-    return () => {
-      cancelled = true;
-    };
+      if (rpcError || !Array.isArray(data)) return;
+      const parsed = data
+        .filter(
+          (row): row is { game_slug: string; log_count: number | string } =>
+            Boolean(row && typeof row.game_slug === 'string')
+        )
+        .map((row) => ({
+          game_slug: row.game_slug,
+          log_count: Number(row.log_count) || 0,
+        }))
+        .filter((row) => row.log_count > 0);
+      setCommunityTop(parsed);
+    } catch {
+      // Silently ignore transient errors so homepage stays responsive
+    }
   }, []);
+
+  useEffect(() => {
+    void refreshMostLogged();
+    const onLibraryChanged = () => {
+      if (mostLoggedTimerRef.current !== null) {
+        window.clearTimeout(mostLoggedTimerRef.current);
+      }
+      mostLoggedTimerRef.current = window.setTimeout(() => {
+        mostLoggedTimerRef.current = null;
+        void refreshMostLogged();
+      }, 400);
+    };
+    window.addEventListener('fyg:library-changed', onLibraryChanged);
+    return () => {
+      window.removeEventListener('fyg:library-changed', onLibraryChanged);
+      if (mostLoggedTimerRef.current !== null) {
+        window.clearTimeout(mostLoggedTimerRef.current);
+      }
+    };
+  }, [refreshMostLogged]);
 
   useEffect(() => {
     try {
@@ -1125,6 +1146,7 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       exploreRandomSlice,
       expandTastePoolForSeeds,
       loadMoreGames,
+      refreshMostLogged,
       reloadCatalogue,
     }),
     [
@@ -1154,6 +1176,7 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       exploreRandomSlice,
       expandTastePoolForSeeds,
       loadMoreGames,
+      refreshMostLogged,
       reloadCatalogue,
     ]
   );

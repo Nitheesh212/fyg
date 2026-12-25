@@ -27,9 +27,15 @@ export function HomePage({ isModalOpen }: HomePageProps) {
     featuredSource,
     featuredLogCounts,
     getCollectionGames,
+    refreshMostLogged,
     isLoading,
     source,
   } = useCatalogue();
+
+  // Pull fresh FYG community counts whenever visiting or returning to the homepage
+  useEffect(() => {
+    void refreshMostLogged();
+  }, [refreshMostLogged]);
 
   const [activeCarouselIndex, setActiveCarouselIndex] = useState<number>(() => {
     try {

@@ -279,6 +279,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const { error } = await op();
       if (error) {
         setSyncError(error.message);
+      } else if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('fyg:library-changed'));
       }
     } catch (err) {
       setSyncError(err instanceof Error ? err.message : 'Unable to sync library change.');
