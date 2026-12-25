@@ -264,41 +264,39 @@ export function GameDetailPage() {
 
             {/* Personal Shelf Controls */}
             <div className="mt-8 border border-[#eae8e3]/[0.09] bg-[#0c0c0f]/80 p-5 md:p-6">
-              {/* Row 1: Status selector + Remove */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-2">
-                  {(['playing', 'want_to_play', 'played', 'completed'] as PrimaryShelfStatus[]).map(
-                    (statusKey) => {
-                      const active = hasShelfStatus(entry?.status, statusKey);
-                      return (
-                        <button
-                          key={statusKey}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() =>
-                            setStatus(
-                              game.id,
-                              computeNextShelfStatus(entry?.status, statusKey)
-                            )
-                          }
-                          className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors ${
-                            active
-                              ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
-                              : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
-                          }`}
-                        >
-                          {SHELF_STATUS_META[statusKey].label}
-                        </button>
-                      );
-                    }
-                  )}
-                </div>
+              {/* Row 1: Status selector + Remove tucked inline beside Completed */}
+              <div className="flex flex-wrap items-center gap-2">
+                {(['playing', 'want_to_play', 'played', 'completed'] as PrimaryShelfStatus[]).map(
+                  (statusKey) => {
+                    const active = hasShelfStatus(entry?.status, statusKey);
+                    return (
+                      <button
+                        key={statusKey}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setStatus(
+                            game.id,
+                            computeNextShelfStatus(entry?.status, statusKey)
+                          )
+                        }
+                        className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors ${
+                          active
+                            ? 'bg-[#eae8e3]/[0.16] text-[#eae8e3]'
+                            : 'border border-[#eae8e3]/[0.09] text-[#8e8d8a] hover:border-[#eae8e3]/[0.24] hover:text-[#eae8e3]'
+                        }`}
+                      >
+                        {SHELF_STATUS_META[statusKey].label}
+                      </button>
+                    );
+                  }
+                )}
 
                 {entry && (
                   <button
                     type="button"
                     onClick={() => removeFromShelf(game.id)}
-                    className="inline-flex items-center gap-1.5 text-[11.5px] text-[#787672] transition-colors hover:text-[#eae8e3]"
+                    className="ml-auto inline-flex shrink-0 items-center gap-1.5 px-2 py-1 text-[11.5px] text-[#787672] transition-colors hover:text-[#eae8e3]"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
                     <span>Remove</span>
