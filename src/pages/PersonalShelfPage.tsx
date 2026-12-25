@@ -384,18 +384,32 @@ export function PersonalShelfPage() {
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
+                            disabled={entry.status === 'want_to_play' || entry.status === 'favourite'}
+                            title={
+                              entry.status === 'want_to_play' || entry.status === 'favourite'
+                                ? 'Play first to favourite'
+                                : undefined
+                            }
                             onClick={() => toggleFavourite(game.id)}
                             aria-label={entry.isFavourite ? 'Remove favourite' : 'Add favourite'}
-                            className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                              entry.isFavourite
+                            className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                              entry.isFavourite &&
+                              entry.status !== 'want_to_play' &&
+                              entry.status !== 'favourite'
                                 ? 'text-[#eae8e3]'
-                                : 'text-[#6c6b68] hover:text-[#eae8e3]'
+                                : 'text-[#6c6b68] hover:enabled:text-[#eae8e3]'
                             }`}
                           >
                             <Heart
                               className="h-4 w-4"
                               strokeWidth={1.6}
-                              fill={entry.isFavourite ? 'currentColor' : 'none'}
+                              fill={
+                                entry.isFavourite &&
+                                entry.status !== 'want_to_play' &&
+                                entry.status !== 'favourite'
+                                  ? 'currentColor'
+                                  : 'none'
+                              }
                             />
                           </button>
                           <button

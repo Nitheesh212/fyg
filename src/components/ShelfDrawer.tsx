@@ -2,7 +2,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpRight,
   Check,
-  Heart,
   Loader2,
   Plus,
   Search,
@@ -40,7 +39,7 @@ export function ShelfDrawer({
   onSelectGame,
 }: ShelfDrawerProps) {
   const prefersReducedMotion = useReducedMotion();
-  const { entries, setStatus, toggleFavourite, removeFromShelf } = useLibrary();
+  const { entries, setStatus, removeFromShelf } = useLibrary();
   const { getGameById, fetchGameDetail, searchRemote, source } = useCatalogue();
 
   const [query, setQuery] = useState('');
@@ -327,26 +326,6 @@ export function ShelfDrawer({
                           </button>
 
                           <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => toggleFavourite(game.id)}
-                              aria-label={
-                                entry.isFavourite
-                                  ? `Unfavourite ${game.title}`
-                                  : `Favourite ${game.title}`
-                              }
-                              className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
-                                entry.isFavourite
-                                  ? 'text-[#eae8e3]'
-                                  : 'text-[#565553] hover:bg-[#eae8e3]/[0.06] hover:text-[#eae8e3]'
-                              }`}
-                            >
-                              <Heart
-                                className="h-3.5 w-3.5"
-                                strokeWidth={1.6}
-                                fill={entry.isFavourite ? 'currentColor' : 'none'}
-                              />
-                            </button>
                             <button
                               type="button"
                               onClick={() => removeFromShelf(game.id)}

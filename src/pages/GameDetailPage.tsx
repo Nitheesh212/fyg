@@ -338,17 +338,19 @@ export function GameDetailPage() {
 
                 <button
                   type="button"
+                  disabled={!canRate}
+                  title={canRate ? undefined : 'Mark as Playing, Played, or Completed first'}
                   onClick={() => toggleFavourite(game.id)}
-                  className={`inline-flex h-[38px] items-center gap-1.5 rounded-full border px-4 text-[12px] transition-colors ${
-                    entry?.isFavourite
+                  className={`inline-flex h-[38px] items-center gap-1.5 rounded-full border px-4 text-[12px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    canRate && entry?.isFavourite
                       ? 'border-[#eae8e3]/40 bg-[#eae8e3]/10 text-[#eae8e3]'
-                      : 'border-[#eae8e3]/[0.12] text-[#8e8d8a] hover:border-[#eae8e3]/[0.3] hover:text-[#eae8e3]'
+                      : 'border-[#eae8e3]/[0.12] text-[#8e8d8a] hover:enabled:border-[#eae8e3]/[0.3] hover:enabled:text-[#eae8e3]'
                   }`}
                 >
                   <Heart
                     className="h-3.5 w-3.5"
                     strokeWidth={1.6}
-                    fill={entry?.isFavourite ? 'currentColor' : 'none'}
+                    fill={canRate && entry?.isFavourite ? 'currentColor' : 'none'}
                   />
                   <span>Favourite</span>
                 </button>
