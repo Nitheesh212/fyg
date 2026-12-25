@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Game } from '../../types/game';
@@ -185,6 +185,11 @@ export function CollectionRack({
             pointerMoved.current = false;
           }, 30);
         }}
+        onPointerCancel={() => {
+          pointerStartX.current = null;
+          pointerMoved.current = false;
+          setHoveredOffset(null);
+        }}
         onPointerLeave={() => {
           pointerStartX.current = null;
           setHoveredOffset(null);
@@ -296,65 +301,62 @@ export function CollectionRack({
         </div>
       </div>
 
-      {/* Selected Cover Caption */}
+      {/* Selected Cover Caption — key-remounted enter-only motion so it never stalls on a stale game name */}
       <div className="mx-auto mt-4 flex max-w-2xl flex-col items-center px-6 text-center">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeGame.id}
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col items-center"
-          >
-            <p className="font-mono text-[10.5px] tracking-[0.16em] text-[#787672] uppercase">
-              <span className="tabular-nums text-[#eae8e3]">
-                {String(safeIndex + 1).padStart(2, '0')}
-              </span>{' '}
-              / {String(count).padStart(2, '0')} · {activeGame.genre} · {activeGame.year}
-            </p>
-            <h2 className="mt-2 font-serif text-[clamp(2rem,4vw,3.15rem)] leading-[1.02] tracking-[-0.02em] text-[#eae8e3]">
-              {activeGame.title}
-            </h2>
-            <p className="mt-1.5 text-[12.5px] text-[#8e8d8a]">
-              {activeGame.studio} · {activeGame.mainStoryHours ?? activeGame.playtimeHours}
-            </p>
-            <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-[#8e8d8a]/95">
-              {activeGame.logline}
-            </p>
-            <div className="mt-5 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onSelectGame(activeGame)}
-                className="group inline-flex items-center gap-2 rounded-full bg-[#eae8e3] px-5 py-2 text-[12px] font-medium text-[#080809] transition-colors hover:bg-white"
-              >
-                <span>Open Page</span>
-                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleSave(activeGame.id)}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[12px] transition-colors ${
-                  isSaved
-                    ? 'border-[#eae8e3]/35 bg-[#eae8e3]/10 text-[#eae8e3]'
-                    : 'border-[#eae8e3]/[0.14] text-[#8e8d8a] hover:border-[#eae8e3]/[0.3] hover:text-[#eae8e3]'
-                }`}
-              >
-                {isSaved ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    <span>In Shelf</span>
-                  </>
-                ) : (
-                  <>
-                    <Bookmark className="h-3.5 w-3.5" strokeWidth={1.6} />
-                    <span>Save</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={activeGame.id}
+          initial={prefersReducedMotion ? { opacity: 0.7 } : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col items-center"
+        >
+          <p className="font-mono text-[10.5px] tracking-[0.16em] text-[#787672] uppercase">
+            <span className="tabular-nums text-[#eae8e3]">
+              {String(safeIndex + 1).padStart(2, '0')}
+            </span>{' '}
+            / {String(count).padStart(2, '0')} · {activeGame.genre} · {activeGame.year}
+          </p>
+          <h2 className="mt-2 font-serif text-[clamp(2rem,4vw,3.15rem)] leading-[1.02] tracking-[-0.02em] text-[#eae8e3]">
+            {activeGame.title}
+          </h2>
+          <p className="mt-1.5 text-[12.5px] text-[#8e8d8a]">
+            {activeGame.studio} · {activeGame.mainStoryHours ?? activeGame.playtimeHours}
+          </p>
+          <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-[#8e8d8a]/95">
+            {activeGame.logline}
+          </p>
+          <div className="mt-5 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onSelectGame(activeGame)}
+              className="group inline-flex items-center gap-2 rounded-full bg-[#eae8e3] px-5 py-2 text-[12px] font-medium text-[#080809] transition-colors hover:bg-white"
+            >
+              <span>Open Page</span>
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleSave(activeGame.id)}
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[12px] transition-colors ${
+                isSaved
+                  ? 'border-[#eae8e3]/35 bg-[#eae8e3]/10 text-[#eae8e3]'
+                  : 'border-[#eae8e3]/[0.14] text-[#8e8d8a] hover:border-[#eae8e3]/[0.3] hover:text-[#eae8e3]'
+              }`}
+            >
+              {isSaved ? (
+                <>
+                  <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  <span>In Shelf</span>
+                </>
+              ) : (
+                <>
+                  <Bookmark className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  <span>Save</span>
+                </>
+              )}
+            </button>
+          </div>
+        </motion.div>
 
         {/* Divider tick scrubber */}
         <div

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCatalogue } from '../context/CatalogueContext';
@@ -309,28 +309,25 @@ export function DenseCollectionShelf({ games, onSelectGame }: DenseCollectionShe
         {/* Quiet Active Disc Readout */}
         <div className="mx-auto mt-3 flex min-h-[38px] max-w-[1440px] flex-wrap items-baseline justify-between gap-4 px-6 md:px-10">
           <div className="min-w-0 flex-1">
-            <AnimatePresence mode="wait">
-              {focusedGame && (
-                <motion.div
-                  key={focusedGame.id}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex flex-wrap items-baseline gap-x-4 gap-y-1"
-                >
-                  <span className="font-serif text-[26px] leading-none text-[#eae8e3]">
-                    {focusedGame.title}
-                  </span>
-                  <span className="text-[12.5px] text-[#8e8d8a]">
-                    {focusedGame.studio}
-                  </span>
-                  <span className="font-mono text-[10.5px] tracking-[0.12em] text-[#787672] uppercase">
-                    {focusedGame.genre} · {focusedGame.year}
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {focusedGame && (
+              <motion.div
+                key={focusedGame.id}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-wrap items-baseline gap-x-4 gap-y-1"
+              >
+                <span className="font-serif text-[26px] leading-none text-[#eae8e3]">
+                  {focusedGame.title}
+                </span>
+                <span className="text-[12.5px] text-[#8e8d8a]">
+                  {focusedGame.studio}
+                </span>
+                <span className="font-mono text-[10.5px] tracking-[0.12em] text-[#787672] uppercase">
+                  {focusedGame.genre} · {focusedGame.year}
+                </span>
+              </motion.div>
+            )}
           </div>
 
           <p className="font-mono text-[10px] tracking-[0.14em] text-[#787672] uppercase">
