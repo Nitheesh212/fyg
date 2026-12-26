@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Check, Heart, LayoutGrid, Loader2, Rows3, Shuffle, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Heart, LayoutGrid, Loader2, Rows3, Shuffle, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CollectionRack } from '../components/collections/CollectionRack';
@@ -517,22 +517,29 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
             </div>
 
             {activeTab === 'mine' && user && myCollectionGames.length > 0 && (
-              <select
-                aria-label="Sort my collection"
-                value={mySortParam}
-                onChange={(e) => {
-                  setActiveIndex(0);
-                  updateParam({
-                    mySort: e.target.value === 'recent' ? null : e.target.value,
-                    i: null,
-                  });
-                }}
-                className="rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] px-3.5 py-2 text-[12px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none"
-              >
-                <option value="recent">Recently Added</option>
-                <option value="title_asc">Alphabetical (A–Z)</option>
-                <option value="title_desc">Alphabetical (Z–A)</option>
-              </select>
+              <div className="relative">
+                <select
+                  aria-label="Sort my collection"
+                  value={mySortParam}
+                  onChange={(e) => {
+                    setActiveIndex(0);
+                    updateParam({
+                      mySort: e.target.value === 'recent' ? null : e.target.value,
+                      i: null,
+                    });
+                  }}
+                  className="appearance-none rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] py-2 pr-9 pl-4 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.24] focus:border-[#eae8e3]/[0.35] focus:outline-none"
+                >
+                  <option value="recent">Recently Added</option>
+                  <option value="title_asc">Alphabetical (A–Z)</option>
+                  <option value="title_desc">Alphabetical (Z–A)</option>
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8e8d8a]"
+                  strokeWidth={1.6}
+                />
+              </div>
             )}
 
             {activeTab === 'mine' && user && viewMode === 'matrix' && myCollectionGames.length > 0 && (
@@ -558,52 +565,73 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
 
             {activeTab === 'archive' && (
               <>
-                <select
-                  aria-label="Filter by platform"
-                  value={platformParam}
-                  onChange={(e) =>
-                    updateParam({
-                      platform: e.target.value === 'all' ? null : e.target.value,
-                    })
-                  }
-                  className="rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] px-3.5 py-2 text-[12px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none"
-                >
-                  {PLATFORM_FILTERS.map((pf) => (
-                    <option key={pf.id} value={pf.id}>
-                      {pf.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    aria-label="Filter by platform"
+                    value={platformParam}
+                    onChange={(e) =>
+                      updateParam({
+                        platform: e.target.value === 'all' ? null : e.target.value,
+                      })
+                    }
+                    className="appearance-none rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] py-2 pr-9 pl-4 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.24] focus:border-[#eae8e3]/[0.35] focus:outline-none"
+                  >
+                    {PLATFORM_FILTERS.map((pf) => (
+                      <option key={pf.id} value={pf.id}>
+                        {pf.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8e8d8a]"
+                    strokeWidth={1.6}
+                  />
+                </div>
 
-                <select
-                  aria-label="Filter by release era"
-                  value={eraParam}
-                  onChange={(e) =>
-                    updateParam({
-                      era: e.target.value === 'all' ? null : e.target.value,
-                    })
-                  }
-                  className="rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] px-3.5 py-2 text-[12px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none"
-                >
-                  {ERA_FILTERS.map((ef) => (
-                    <option key={ef.id} value={ef.id}>
-                      {ef.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    aria-label="Filter by release era"
+                    value={eraParam}
+                    onChange={(e) =>
+                      updateParam({
+                        era: e.target.value === 'all' ? null : e.target.value,
+                      })
+                    }
+                    className="appearance-none rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] py-2 pr-9 pl-4 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.24] focus:border-[#eae8e3]/[0.35] focus:outline-none"
+                  >
+                    {ERA_FILTERS.map((ef) => (
+                      <option key={ef.id} value={ef.id}>
+                        {ef.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8e8d8a]"
+                    strokeWidth={1.6}
+                  />
+                </div>
 
-                <select
-                  aria-label="Sort collection"
-                  value={sortParam}
-                  onChange={(e) => updateParam({ sort: e.target.value })}
-                  className="rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] px-3.5 py-2 text-[12px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none"
-                >
-                  <option value="catalog">Archive Order</option>
-                  <option value="year_desc">Newest First</option>
-                  <option value="rating">Highest Rated</option>
-                  <option value="metacritic">Metacritic</option>
-                  <option value="title">Alphabetical</option>
-                </select>
+                <div className="relative">
+                  <select
+                    aria-label="Sort collection"
+                    value={sortParam}
+                    onChange={(e) => updateParam({ sort: e.target.value })}
+                    className="appearance-none rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] py-2 pr-9 pl-4 text-[12px] text-[#eae8e3] transition-colors hover:border-[#eae8e3]/[0.24] focus:border-[#eae8e3]/[0.35] focus:outline-none"
+                  >
+                    <option value="catalog">Archive Order</option>
+                    <option value="year_desc">Newest First</option>
+                    <option value="rating">Highest Rated</option>
+                    <option value="metacritic">Metacritic</option>
+                    <option value="title">Alphabetical</option>
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8e8d8a]"
+                    strokeWidth={1.6}
+                  />
+                </div>
 
                 <button
                   type="button"
