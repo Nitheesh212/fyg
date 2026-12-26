@@ -24,6 +24,7 @@ import {
   normalizeRawgGame,
   RawgGameDetail,
   RawgGameListItem,
+  resolveCoverUrl,
 } from '../lib/rawgAdapter';
 import { supabase } from '../lib/supabase';
 import {
@@ -451,7 +452,10 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       ...trendingRail,
       ...extraGenreGames,
       ...dynamicPool,
-    ]);
+    ]).map((g) => {
+      const overridden = resolveCoverUrl(g.id, g.cover);
+      return overridden === g.cover ? g : { ...g, cover: overridden };
+    });
   }, [discoveryPool, dynamicPool, flagshipGames, genrePools, source, trendingRail]);
 
   const mergeIntoDynamicPool = useCallback((incoming: Game[]) => {
@@ -750,11 +754,16 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
   );
 
   const getGameById = useCallback(
-    (id: string) =>
-      games.find((g) => g.id === id) ??
-      upcomingRail.find((g) => g.id === id) ??
-      detailCache[id] ??
-      SAMPLE_GAMES.find((g) => g.id === id),
+    (id: string) => {
+      const found =
+        games.find((g) => g.id === id) ??
+        upcomingRail.find((g) => g.id === id) ??
+        detailCache[id] ??
+        SAMPLE_GAMES.find((g) => g.id === id);
+      if (!found) return undefined;
+      const overridden = resolveCoverUrl(found.id, found.cover);
+      return overridden === found.cover ? found : { ...found, cover: overridden };
+    },
     [detailCache, games, upcomingRail]
   );
 
@@ -772,7 +781,10 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
         Array.isArray(cachedEntry.screenshots) &&
         Boolean(cachedEntry.rawgGenreSlugs && cachedEntry.rawgGenreSlugs.length > 0)
       ) {
-        return cachedEntry;
+        const overridden = resolveCoverUrl(cachedEntry.id, cachedEntry.cover);
+        return overridden === cachedEntry.cover
+          ? cachedEntry
+          : { ...cachedEntry, cover: overridden };
       }
 
       // Guard against duplicate parallel fetches for the same slug

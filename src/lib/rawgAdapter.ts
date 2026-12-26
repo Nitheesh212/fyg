@@ -60,6 +60,23 @@ export interface RawgGameDetail extends RawgGameListItem {
   }>;
 }
 
+/**
+ * Curated official textless/clean artwork overrides (verified directly from RAWG's
+ * own screenshots & secondary artwork) for games whose default key art carries baked-in logos.
+ */
+export const COVER_OVERRIDES: Record<string, string> = {
+  'clair-obscur-expedition-33':
+    'https://media.rawg.io/media/screenshots/1e4/1e4dcb884c03242be7dab30fad77d7b2.jpg',
+  'detroit-become-human':
+    'https://media.rawg.io/media/screenshots/fce/fcef1b586a52133aa8624dea5e9e3358.jpeg',
+  'dispatch-2':
+    'https://media.rawg.io/media/screenshots/c2f/c2fbfb2553264549c4991f0b3a8dcbe1.jpg',
+};
+
+export function resolveCoverUrl(slug: string, fallbackUrl: string): string {
+  return COVER_OVERRIDES[slug] ?? fallbackUrl;
+}
+
 const ACCENT_PALETTE = [
   '#4a6b7a',
   '#6c7c72',
@@ -459,7 +476,7 @@ export function normalizeRawgGame(
         : `${genreList.join(', ') || 'Interactive release'} (${year}).`,
     moods: cleanTagNames.slice(0, 4),
     accentHex: pickAccentHex(item.slug, item.dominant_color),
-    cover: item.background_image ?? screenshots[0] ?? '',
+    cover: resolveCoverUrl(item.slug, item.background_image ?? screenshots[0] ?? ''),
     featured: HERO_FEATURED_SLUGS.includes(item.slug),
     trending: curatedCollectionIds.includes('trending-now'),
     recentlyReleased: curatedCollectionIds.includes('trending-now'),
