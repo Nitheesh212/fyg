@@ -225,7 +225,16 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
   const [detailCache, setDetailCache] = useState<Record<string, Game>>(() => {
     try {
       const raw = window.localStorage.getItem(SAVED_META_KEY);
-      if (raw) return JSON.parse(raw) as Record<string, Game>;
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, Game>;
+        const normalized: Record<string, Game> = {};
+        for (const [k, g] of Object.entries(parsed)) {
+          if (g && typeof g === 'object') {
+            normalized[k] = applyCoverOverride(g);
+          }
+        }
+        return normalized;
+      }
     } catch {
       // Ignore storage access errors
     }
@@ -583,9 +592,9 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
     }
 
     const byId = new Map<string, Game>();
-    for (const g of games) byId.set(g.id, g);
+    for (const g of games) byId.set(g.id, applyCoverOverride(g));
     for (const g of Object.values(detailCache)) {
-      if (!byId.has(g.id)) byId.set(g.id, g);
+      if (!byId.has(g.id)) byId.set(g.id, applyCoverOverride(g));
     }
 
     const counts: Record<string, number> = {};
@@ -614,7 +623,7 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       }
 
       return {
-        items: communityMatched,
+        items: communityMatched.map(applyCoverOverride),
         origin: 'community' as const,
         counts,
       };
@@ -624,7 +633,7 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
       flagshipGames.find((g) => g.id === slug)
     ).filter((g): g is Game => Boolean(g));
     return {
-      items: ordered.length >= 5 ? ordered : flagshipGames.slice(0, 9),
+      items: (ordered.length >= 5 ? ordered : flagshipGames.slice(0, 9)).map(applyCoverOverride),
       origin: 'global' as const,
       counts: {} as Record<string, number>,
     };
