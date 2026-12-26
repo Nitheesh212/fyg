@@ -66,10 +66,9 @@ export interface RawgGameDetail extends RawgGameListItem {
  * whose default RAWG key art carries baked-in logos or text.
  */
 export const COVER_OVERRIDES: Record<string, string> = {
-  'clair-obscur-expedition-33': '/covers/clair-obscur-expedition-33.jpg',
+  'clair-obscur-expedition-33': '/covers/clair-obscur-expedition-33.jpg?v=2',
   'detroit-become-human': '/covers/detroit-become-human.jpg',
-  'dispatch-2':
-    'https://media.rawg.io/media/screenshots/c2f/c2fbfb2553264549c4991f0b3a8dcbe1.jpg',
+  'dispatch-2': '/covers/dispatch.jpg',
 };
 
 export function resolveCoverUrl(slug: string, fallbackUrl: string): string {
