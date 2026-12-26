@@ -61,14 +61,13 @@ export interface RawgGameDetail extends RawgGameListItem {
 }
 
 /**
- * Curated official textless/clean artwork overrides (verified directly from RAWG's
- * own screenshots & secondary artwork) for games whose default key art carries baked-in logos.
+ * Curated official textless main cover overrides (cropped 1:1 from official Steam
+ * library_hero key art when available, or clean textless RAWG artwork) for games
+ * whose default RAWG key art carries baked-in logos or text.
  */
 export const COVER_OVERRIDES: Record<string, string> = {
-  'clair-obscur-expedition-33':
-    'https://media.rawg.io/media/screenshots/1e4/1e4dcb884c03242be7dab30fad77d7b2.jpg',
-  'detroit-become-human':
-    'https://media.rawg.io/media/screenshots/fce/fcef1b586a52133aa8624dea5e9e3358.jpeg',
+  'clair-obscur-expedition-33': '/covers/clair-obscur-expedition-33.jpg',
+  'detroit-become-human': '/covers/detroit-become-human.jpg',
   'dispatch-2':
     'https://media.rawg.io/media/screenshots/c2f/c2fbfb2553264549c4991f0b3a8dcbe1.jpg',
 };
