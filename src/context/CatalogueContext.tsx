@@ -145,6 +145,11 @@ async function fetchFlagshipBatch(slugs: string[]): Promise<Game[]> {
   return dedupeGames(results);
 }
 
+function applyCoverOverride(g: Game): Game {
+  const overridden = resolveCoverUrl(g.id, g.cover);
+  return overridden === g.cover ? g : { ...g, cover: overridden };
+}
+
 function readCachedCatalogue(): CatalogueCachePayload | null {
   try {
     const rawCache = window.localStorage.getItem(CACHE_KEY);
@@ -155,7 +160,28 @@ function readCachedCatalogue(): CatalogueCachePayload | null {
       Array.isArray(cached.flagship) &&
       cached.flagship.length >= 10
     ) {
-      return cached;
+      const normalizedPools: Partial<Record<GameGenre, Game[]>> = {};
+      if (cached.genrePools) {
+        for (const [k, list] of Object.entries(cached.genrePools)) {
+          if (Array.isArray(list)) {
+            normalizedPools[k as GameGenre] = list.map(applyCoverOverride);
+          }
+        }
+      }
+      return {
+        ...cached,
+        flagship: cached.flagship.map(applyCoverOverride),
+        discoveryPool: Array.isArray(cached.discoveryPool)
+          ? cached.discoveryPool.map(applyCoverOverride)
+          : [],
+        trending: Array.isArray(cached.trending)
+          ? cached.trending.map(applyCoverOverride)
+          : [],
+        upcoming: Array.isArray(cached.upcoming)
+          ? cached.upcoming.map(applyCoverOverride)
+          : [],
+        genrePools: normalizedPools,
+      };
     }
   } catch {
     // Ignore storage access errors
@@ -609,12 +635,14 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
   const featuredLogCounts = featuredMeta.counts;
 
   const upcomingGames = useMemo(
-    () => (source === 'rawg' ? upcomingRail : []),
+    () => (source === 'rawg' ? upcomingRail.map(applyCoverOverride) : []),
     [source, upcomingRail]
   );
 
   const trendingGames = useMemo(() => {
-    if (source === 'rawg' && trendingRail.length > 0) return trendingRail;
+    if (source === 'rawg' && trendingRail.length > 0) {
+      return trendingRail.map(applyCoverOverride);
+    }
     return SAMPLE_GAMES.filter((g) => g.trending);
   }, [source, trendingRail]);
 
@@ -744,10 +772,10 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
           return hiddenGems.slice(0, limit);
 
         case 'trending-now':
-          return trendingRail.slice(0, limit);
+          return trendingRail.slice(0, limit).map(applyCoverOverride);
 
         case 'most-anticipated':
-          return upcomingRail.slice(0, limit);
+          return upcomingRail.slice(0, limit).map(applyCoverOverride);
       }
     },
     [games, hiddenGems, source, trendingRail, upcomingRail]
