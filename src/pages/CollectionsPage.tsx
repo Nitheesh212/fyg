@@ -13,6 +13,7 @@ import { Game, GameGenre, hasShelfStatus, PrimaryShelfStatus } from '../types/ga
 const STATE_KEY = 'fyg_collections_state_v1';
 
 type SortOption = 'catalog' | 'year_desc' | 'title' | 'rating' | 'metacritic';
+type MySortOption = 'recent' | 'title_asc' | 'title_desc';
 type ViewMode = 'matrix' | 'rack';
 type CollectionTab = 'mine' | 'archive';
 type ShelfFilter = 'all' | 'favourites' | Exclude<PrimaryShelfStatus, 'want_to_play'>;
@@ -74,6 +75,7 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
   const platformParam = searchParams.get('platform') ?? 'all';
   const eraParam = searchParams.get('era') ?? 'all';
   const sortParam = (searchParams.get('sort') ?? 'catalog') as SortOption;
+  const mySortParam = (searchParams.get('mySort') ?? 'recent') as MySortOption;
   const onlySaved = activeTab === 'mine' || searchParams.get('saved') === '1';
 
   const [hydratedGames, setHydratedGames] = useState<Record<string, Game>>({});
@@ -277,21 +279,39 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
   );
 
   const myCollectionGames = useMemo(() => {
+    let list: Game[];
     if (shelfFilter === 'favourites') {
       // Show every favourited game regardless of play status (including legacy want_to_play favourites)
-      return Object.keys(entries)
+      list = Object.keys(entries)
         .filter((id) => entries[id]?.isFavourite)
         .map((id) => resolveOwnedGame(id))
         .filter((g): g is Game => Boolean(g));
+    } else {
+      // Collection excludes pure Wishlist ("want_to_play") items — those live in Wishlist & Deals
+      const all = Object.keys(entries)
+        .filter((id) => entries[id]?.status !== 'want_to_play')
+        .map((id) => resolveOwnedGame(id))
+        .filter((g): g is Game => Boolean(g));
+      list =
+        shelfFilter === 'all'
+          ? all
+          : all.filter((g) => hasShelfStatus(entries[g.id]?.status, shelfFilter));
     }
-    // Collection excludes pure Wishlist ("want_to_play") items — those live in Wishlist & Deals
-    const all = Object.keys(entries)
-      .filter((id) => entries[id]?.status !== 'want_to_play')
-      .map((id) => resolveOwnedGame(id))
-      .filter((g): g is Game => Boolean(g));
-    if (shelfFilter === 'all') return all;
-    return all.filter((g) => hasShelfStatus(entries[g.id]?.status, shelfFilter));
-  }, [entries, resolveOwnedGame, shelfFilter]);
+
+    const sorted = list.slice();
+    if (mySortParam === 'title_asc') {
+      sorted.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (mySortParam === 'title_desc') {
+      sorted.sort((a, b) => b.title.localeCompare(a.title));
+    } else {
+      sorted.sort((a, b) => {
+        const aTime = entries[a.id]?.addedAt ?? '';
+        const bTime = entries[b.id]?.addedAt ?? '';
+        return bTime.localeCompare(aTime);
+      });
+    }
+    return sorted;
+  }, [entries, mySortParam, resolveOwnedGame, shelfFilter]);
 
   const shelfCounts = useMemo(() => {
     const allEntries = Object.values(entries);
@@ -495,6 +515,25 @@ export function CollectionsPage({ isModalOpen }: CollectionsPageProps) {
                 Explore Archive
               </button>
             </div>
+
+            {activeTab === 'mine' && user && myCollectionGames.length > 0 && (
+              <select
+                aria-label="Sort my collection"
+                value={mySortParam}
+                onChange={(e) => {
+                  setActiveIndex(0);
+                  updateParam({
+                    mySort: e.target.value === 'recent' ? null : e.target.value,
+                    i: null,
+                  });
+                }}
+                className="rounded-full border border-[#eae8e3]/[0.12] bg-[#101012] px-3.5 py-2 text-[12px] text-[#eae8e3] focus:border-[#eae8e3]/[0.35] focus:outline-none"
+              >
+                <option value="recent">Recently Added</option>
+                <option value="title_asc">Alphabetical (A–Z)</option>
+                <option value="title_desc">Alphabetical (Z–A)</option>
+              </select>
+            )}
 
             {activeTab === 'mine' && user && viewMode === 'matrix' && myCollectionGames.length > 0 && (
               <button
