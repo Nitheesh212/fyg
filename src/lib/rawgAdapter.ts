@@ -69,6 +69,7 @@ export const COVER_OVERRIDES: Record<string, string> = {
   'clair-obscur-expedition-33': '/covers/clair-obscur-expedition-33.jpg?v=2',
   'detroit-become-human': '/covers/detroit-become-human.jpg',
   'dispatch-2': '/covers/dispatch.jpg',
+  'ea-sports-fc-26': '/covers/ea-sports-fc-26.jpg',
 };
 
 export function resolveCoverUrl(slug: string, fallbackUrl: string): string {
