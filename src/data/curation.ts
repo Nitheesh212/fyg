@@ -113,7 +113,7 @@ export const EXPERIENCE_COLLECTIONS: EditorialCollectionMeta[] = [
   },
   {
     id: 'critically-acclaimed',
-    index: '05',
+    index: '01',
     title: 'Critically Acclaimed',
     subtitle: 'Strongest verified critic and community consensus',
     description:
@@ -123,17 +123,17 @@ export const EXPERIENCE_COLLECTIONS: EditorialCollectionMeta[] = [
   },
   {
     id: 'hidden-masterpieces',
-    index: '06',
+    index: '02',
     title: 'Hidden Masterpieces',
-    subtitle: 'Smaller footprint, demonstrably strong reception',
+    subtitle: 'Smaller-audience indie gems with dual acclaim',
     description:
-      'Overlooked works holding 4.15+/5 community ratings with fewer than 1,200 ratings and ≤ 3.5k library adds (zero-review duplicates excluded).',
-    signalLabel: 'Community ≥ 4.15 · ≤ 3.5k adds',
+      'Standalone indie releases holding Metacritic 80–91 and 4.20+/5 community ratings across 200–1,000 ratings and ≤ 3.5k adds (DLC, remasters, VR, and compilations excluded).',
+    signalLabel: 'Indie · MC 80+ · ≥ 4.20/5 · ≤ 3.5k adds',
     signalType: 'verified_rawg',
   },
   {
     id: 'trending-now',
-    index: '07',
+    index: '03',
     title: 'Trending Now',
     subtitle: 'Recent releases attracting high community additions',
     description:
@@ -143,7 +143,7 @@ export const EXPERIENCE_COLLECTIONS: EditorialCollectionMeta[] = [
   },
   {
     id: 'most-anticipated',
-    index: '08',
+    index: '04',
     title: 'Most Anticipated',
     subtitle: 'Upcoming releases with genuine community interest',
     description:

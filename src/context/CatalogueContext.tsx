@@ -19,6 +19,7 @@ import {
 } from '../data/curation';
 import { GAMES as SAMPLE_GAMES } from '../data/games';
 import {
+  getHiddenGemScore,
   isValidRawgEntry,
   normalizeBaseTitle,
   normalizeRawgGame,
@@ -40,6 +41,7 @@ interface CatalogueCachePayload {
   savedAt: number;
   flagship: Game[];
   discoveryPool: Game[];
+  hiddenGemsPool?: Game[];
   trending: Game[];
   upcoming: Game[];
   genrePools?: Partial<Record<GameGenre, Game[]>>;
@@ -98,8 +100,8 @@ interface CatalogueContextValue {
 }
 
 const CatalogueContext = createContext<CatalogueContextValue | null>(null);
-const CACHE_KEY = 'fyg_rawg_catalogue_v6';
-const CACHE_VERSION = 6;
+const CACHE_KEY = 'fyg_rawg_catalogue_v7';
+const CACHE_VERSION = 7;
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const SAVED_META_KEY = 'fyg_rawg_meta_cache_v6';
 
@@ -174,6 +176,9 @@ function readCachedCatalogue(): CatalogueCachePayload | null {
         discoveryPool: Array.isArray(cached.discoveryPool)
           ? cached.discoveryPool.map(applyCoverOverride)
           : [],
+        hiddenGemsPool: Array.isArray(cached.hiddenGemsPool)
+          ? cached.hiddenGemsPool.map(applyCoverOverride)
+          : [],
         trending: Array.isArray(cached.trending)
           ? cached.trending.map(applyCoverOverride)
           : [],
@@ -201,6 +206,11 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
   const [discoveryPool, setDiscoveryPool] = useState<Game[]>(() =>
     initialCache && Array.isArray(initialCache.discoveryPool)
       ? initialCache.discoveryPool
+      : []
+  );
+  const [hiddenGemsPool, setHiddenGemsPool] = useState<Game[]>(() =>
+    initialCache && Array.isArray(initialCache.hiddenGemsPool)
+      ? initialCache.hiddenGemsPool
       : []
   );
   const [trendingRail, setTrendingRail] = useState<Game[]>(() =>
@@ -348,8 +358,8 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
 
         // Start remaining background rails immediately in parallel too
         const restFlagshipPromise = fetchFlagshipBatch(remainingSlugs);
-        const indieMidPromise = fetch(
-          `/api/rawg/games?dates=2016-01-01,${formatIsoDate(now)}&metacritic=70,88&ordering=-rating&page_size=24&page=1`
+        const hiddenGemsPromise = fetch(
+          `/api/rawg/games?dates=2015-01-01,${formatIsoDate(now)}&genres=indie&metacritic=80,91&ordering=-rating&page_size=40&page=1`
         ).catch(() => null);
         const trendingPromise = fetch(
           `/api/rawg/games?dates=${formatIsoDate(yearAgo)},${formatIsoDate(now)}&ordering=-added&page_size=14`
@@ -389,24 +399,29 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
           setIsLoading(false);
         }
 
-        // Phase 2: stream remaining flagship details, mid-tier discovery, trending & upcoming silently
-        const [restFlagship, indieMidRes, trendingRes, upcomingRes] = await Promise.all([
+        // Phase 2: stream remaining flagship details, hidden gems, trending & upcoming silently
+        const [restFlagship, hiddenGemsRes, trendingRes, upcomingRes] = await Promise.all([
           restFlagshipPromise,
-          indieMidPromise,
+          hiddenGemsPromise,
           trendingPromise,
           upcomingPromise,
         ]);
 
         const flagship = dedupeGames([...heroFlagship, ...restFlagship]);
         let parsedDiscovery: Game[] = [...initialDiscovery];
+        let parsedHiddenGems: Game[] = [];
 
-        if (indieMidRes && indieMidRes.ok) {
-          const payload = (await indieMidRes.json()) as { results?: RawgGameListItem[] };
-          parsedDiscovery.push(
-            ...(payload.results ?? [])
+        if (hiddenGemsRes && hiddenGemsRes.ok) {
+          const payload = (await hiddenGemsRes.json()) as { results?: RawgGameListItem[] };
+          const normalizedIndie = dedupeGames(
+            (payload.results ?? [])
               .filter((item) => isValidRawgEntry(item, false))
               .map((item, idx) => normalizeRawgGame(item, 70 + idx, undefined, false))
           );
+          parsedDiscovery.push(...normalizedIndie);
+          parsedHiddenGems = normalizedIndie
+            .filter((g) => g.hiddenGem)
+            .sort((a, b) => getHiddenGemScore(b) - getHiddenGemScore(a));
         }
         parsedDiscovery = dedupeGames(parsedDiscovery);
 
@@ -434,6 +449,7 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
           if (flagship.length > 0 || parsedDiscovery.length > 0) {
             setFlagshipGames(flagship);
             setDiscoveryPool(parsedDiscovery);
+            setHiddenGemsPool(parsedHiddenGems);
             setTrendingRail(parsedTrending);
             setUpcomingRail(parsedUpcoming);
             setSource('rawg');
@@ -443,6 +459,7 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
                 savedAt: Date.now(),
                 flagship,
                 discoveryPool: parsedDiscovery,
+                hiddenGemsPool: parsedHiddenGems,
                 trending: parsedTrending,
                 upcoming: parsedUpcoming,
               };
@@ -659,20 +676,15 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
     if (source !== 'rawg' || games.length === 0) {
       return SAMPLE_GAMES.filter((g) => g.hiddenGem);
     }
-    return games
-      .filter(
-        (g) =>
-          !g.isUpcoming &&
-          !g.trending &&
-          (g.communityRating ?? 0) >= 4.15 &&
-          (g.ratingsCount ?? 0) >= 50 &&
-          (g.ratingsCount ?? 0) <= 1200 &&
-          (g.addedCount ?? 0) <= 3500 &&
-          (g.metacriticScore === null || g.metacriticScore === undefined || g.metacriticScore < 92)
-      )
-      .sort((a, b) => (b.communityRating ?? 0) - (a.communityRating ?? 0))
+    const candidates = dedupeGames([
+      ...hiddenGemsPool,
+      ...games.filter((g) => g.hiddenGem),
+    ]).filter((g) => g.hiddenGem && !g.isUpcoming && !g.trending);
+    return candidates
+      .sort((a, b) => getHiddenGemScore(b) - getHiddenGemScore(a))
+      .map(applyCoverOverride)
       .slice(0, 6);
-  }, [games, source]);
+  }, [games, hiddenGemsPool, source]);
 
   const recentGames = useMemo(
     () =>

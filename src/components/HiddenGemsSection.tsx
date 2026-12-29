@@ -20,15 +20,16 @@ export const HiddenGemsSection = memo(function HiddenGemsSection({ games, onSele
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#787672] uppercase">
-              06 · Community ≥ 4.15 · ≤ 3.5k adds
+              02 · Indie · MC 80+ · ≥ 4.20/5 · ≤ 3.5k adds
             </p>
             <h2 className="mt-2 font-serif text-[clamp(2rem,3.6vw,3.15rem)] leading-[1.02] tracking-[-0.02em] text-[#eae8e3]">
               Hidden masterpieces
             </h2>
           </div>
           <p className="max-w-sm text-[13px] leading-relaxed text-[#8e8d8a]">
-            Smaller-footprint works with demonstrably strong community reception
-            — zero-review entries and duplicates excluded.
+            Standalone indie releases backed by both critic (80+) and community
+            (4.20+, 200–1,000 ratings) acclaim — DLC, remasters, VR, and
+            compilations excluded.
           </p>
         </div>
 

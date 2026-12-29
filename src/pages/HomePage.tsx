@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CuratedSection } from '../components/CuratedSection';
 import { DenseCollectionShelf } from '../components/DenseCollectionShelf';
 import { ExperienceRail } from '../components/ExperienceRail';
 import { FeaturedCarousel } from '../components/FeaturedCarousel';
@@ -139,7 +138,7 @@ export function HomePage({ isModalOpen }: HomePageProps) {
         onSelectGame={handleSelectGame}
       />
 
-      <CuratedSection onSelectGame={handleSelectGame} />
+      <HowItWorksSection />
 
       <ExperienceRail
         meta={metaById.get('critically-acclaimed')!}
@@ -166,8 +165,6 @@ export function HomePage({ isModalOpen }: HomePageProps) {
         onSelectGame={handleSelectGame}
         showMetric="release"
       />
-
-      <HowItWorksSection />
     </main>
   );
 }

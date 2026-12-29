@@ -202,11 +202,106 @@ export function computeDimensions(
 }
 
 /**
+ * Shared thresholds and standalone check for Hidden Masterpieces so both
+ * `assignCollections()` and `CatalogueContext` apply one consistent rule.
+ */
+export const HIDDEN_GEM_THRESHOLDS = {
+  minMetacritic: 80,
+  maxMetacritic: 91,
+  minCommunityRating: 4.2,
+  minRatingsCount: 200,
+  maxRatingsCount: 1000,
+  maxAddedCount: 3500,
+} as const;
+
+const NON_STANDALONE_TITLE_RE =
+  /\b(dlc|expansion|edition|collection|remaster(?:ed)?|remake|bundle|trilogy|anthology|complete|goty|game of the year|director'?s cut|final cut|definitive|deluxe|special|enhanced|redux|reloaded|reborn|anniversary|afterbirth|frozen wilds|ringed city|ashes of ariandel|octo expansion|phantom liberty|shadow of the erdtree|blood and wine|hearts of stone|left behind|the following|iceborne|delicious last course|nonary games|pack|season pass|soundtrack|prologue|demo|3d|hd|vr)\b|\+\s*$/i;
+
+const EXCLUDED_HIDDEN_GEM_TAGS = new Set([
+  'vr',
+  'vr-only',
+  'dlc',
+  'expansion',
+  'mod',
+]);
+
+export function isStandaloneRawgRelease(
+  title: string,
+  rawTagSlugs: string[] = [],
+  platformKeys: string[] = []
+): boolean {
+  if (NON_STANDALONE_TITLE_RE.test(title)) return false;
+  if (rawTagSlugs.some((t) => EXCLUDED_HIDDEN_GEM_TAGS.has(t.toLowerCase()))) {
+    return false;
+  }
+  if (
+    platformKeys.length > 0 &&
+    platformKeys.every((p) => /^(ios|android)$/i.test(p))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function isHiddenMasterpieceCandidate(input: {
+  title: string;
+  rawgGenreSlugs?: string[];
+  rawTagSlugs?: string[];
+  platformKeys?: string[];
+  metacriticScore: number | null | undefined;
+  communityRating: number;
+  ratingsCount: number;
+  addedCount: number;
+  isUpcoming: boolean;
+}): boolean {
+  if (input.isUpcoming) return false;
+  const isIndie = (input.rawgGenreSlugs ?? []).some(
+    (g) => g.toLowerCase() === 'indie'
+  );
+  if (!isIndie) return false;
+  if (
+    !isStandaloneRawgRelease(
+      input.title,
+      input.rawTagSlugs,
+      input.platformKeys
+    )
+  ) {
+    return false;
+  }
+  const mc = input.metacriticScore;
+  if (mc === null || mc === undefined) return false;
+  return (
+    mc >= HIDDEN_GEM_THRESHOLDS.minMetacritic &&
+    mc <= HIDDEN_GEM_THRESHOLDS.maxMetacritic &&
+    input.communityRating >= HIDDEN_GEM_THRESHOLDS.minCommunityRating &&
+    input.ratingsCount >= HIDDEN_GEM_THRESHOLDS.minRatingsCount &&
+    input.ratingsCount <= HIDDEN_GEM_THRESHOLDS.maxRatingsCount &&
+    input.addedCount <= HIDDEN_GEM_THRESHOLDS.maxAddedCount
+  );
+}
+
+/**
+ * Balanced acclaim score combining community rating (65%) and Metacritic (35%).
+ */
+export function getHiddenGemScore(game: {
+  communityRating?: number;
+  metacriticScore?: number | null;
+}): number {
+  const community100 = (game.communityRating ?? 0) * 20;
+  const mc = game.metacriticScore ?? community100;
+  return community100 * 0.65 + mc * 0.35;
+}
+
+/**
  * Derives collection membership purely from computed dimensions and verified RAWG metrics.
  * Zero array-index modulo assignments!
  */
 export function assignCollections(game: {
   id: string;
+  title?: string;
+  rawgGenreSlugs?: string[];
+  rawTagSlugs?: string[];
+  platformKeys?: string[];
   dimensions: DimensionVector;
   metacriticScore: number | null;
   communityRating: number;
@@ -239,11 +334,17 @@ export function assignCollections(game: {
     ids.push('critically-acclaimed');
   }
   if (
-    game.communityRating >= 4.15 &&
-    game.ratingsCount >= 50 &&
-    game.ratingsCount <= 1200 &&
-    game.addedCount <= 3500 &&
-    (game.metacriticScore === null || game.metacriticScore < 92)
+    isHiddenMasterpieceCandidate({
+      title: game.title ?? '',
+      rawgGenreSlugs: game.rawgGenreSlugs,
+      rawTagSlugs: game.rawTagSlugs,
+      platformKeys: game.platformKeys,
+      metacriticScore: game.metacriticScore,
+      communityRating: game.communityRating,
+      ratingsCount: game.ratingsCount,
+      addedCount: game.addedCount,
+      isUpcoming: game.isUpcoming,
+    })
   ) {
     ids.push('hidden-masterpieces');
   }
@@ -403,8 +504,17 @@ export function normalizeRawgGame(
   const addedCount = item.added ?? 0;
   const communityRating = item.rating ?? 0;
 
+  const rawTagSlugs = rawTags.map((t) => t.slug.toLowerCase()).filter(Boolean);
+  const platformKeys = (detail?.platforms ?? item.platforms ?? [])
+    .map((p) => p.platform.slug.toLowerCase())
+    .filter(Boolean);
+
   const curatedCollectionIds = assignCollections({
     id: item.slug,
+    title: item.name,
+    rawgGenreSlugs,
+    rawTagSlugs,
+    platformKeys,
     dimensions,
     metacriticScore,
     communityRating,
@@ -481,7 +591,9 @@ export function normalizeRawgGame(
     recentlyReleased: curatedCollectionIds.includes('trending-now'),
     hiddenGem: isHiddenGem,
     hiddenGemNote: isHiddenGem
-      ? `${communityRating.toFixed(2)}/5 across ${ratingsCount.toLocaleString()} community ratings — strong reception with a smaller audience.`
+      ? `${communityRating.toFixed(2)}/5 across ${ratingsCount.toLocaleString()} ratings${
+          metacriticScore !== null ? ` · Metacritic ${metacriticScore}/100` : ''
+        } · ${addedCount.toLocaleString()} adds.`
       : undefined,
     curatedCollectionIds,
     dimensions,
